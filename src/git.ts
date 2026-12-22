@@ -1,0 +1,76 @@
+import { spawnSync } from "node:child_process";
+
+export interface RawCommit {
+  sha: string;
+  authorName: string;
+  authorEmail: string;
+  subject: string;
+  body: string;
+}
+
+function run(args: string[]) {
+  const result = spawnSync("git", args, {
+    encoding: "utf8",
+    maxBuffer: Infinity,
+  });
+  if (result.error) {
+    throw new Error(`Could not run git: ${result.error.message}`);
+  }
+  return result;
+}
+
+function git(...args: string[]): string {
+  const { status, stdout, stderr } = run(args);
+  if (status !== 0) {
+    throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
+  }
+  return stdout;
+}
+
+export function isShallow(): boolean {
+  return git("rev-parse", "--is-shallow-repository").trim() === "true";
+}
+
+export function findTagCommit(tag: string): string | undefined {
+  const ref = `refs/tags/${tag}`;
+  if (run(["show-ref", "--verify", "--quiet", ref]).status !== 0) {
+    return undefined;
+  }
+  return git("rev-parse", "--verify", `${ref}^{commit}`).trim();
+}
+
+export function listTagsReachableFrom(commit: string): string[] {
+  return git(
+    "for-each-ref",
+    `--merged=${commit}`,
+    "--format=%(refname)",
+    "refs/tags",
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((ref) => ref.slice("refs/tags/".length));
+}
+
+export function listCommits(from: string | undefined, to: string): RawCommit[] {
+  const fields = git(
+    "-c",
+    "i18n.logOutputEncoding=UTF-8",
+    "log",
+    "-z",
+    "--no-merges",
+    "--no-show-signature",
+    "--format=%H%x00%an%x00%ae%x00%s%x00%b",
+    from ? `${from}..${to}` : to,
+    "--",
+  ).split("\0");
+
+  const commits: RawCommit[] = [];
+  for (let index = 0; index + 5 <= fields.length; index += 5) {
+    const [sha, authorName, authorEmail, subject, body] = fields.slice(
+      index,
+      index + 5,
+    ) as [string, string, string, string, string];
+    commits.push({ sha, authorName, authorEmail, subject, body });
+  }
+  return commits;
+}

@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -26,12 +28,17 @@ jobs:
         run: |
           git add --intent-to-add dist
           git diff --exit-code -- dist
+      - name: Create a tag for the bundled action
+        run: git tag v0.0.0
       - name: Run the bundled action
         id: action
         uses: ./
         with:
           tag: v0.0.0
-      - name: Check the action output
-        run: test "$TAG" = v0.0.0
+      - name: Check the action outputs
+        run: |
+          test "$TAG" = v0.0.0
+          grep -qx "## Changelog" <<< "$NOTES"
         env:
           TAG: ${{ steps.action.outputs.tag }}
+          NOTES: ${{ steps.action.outputs.notes }}

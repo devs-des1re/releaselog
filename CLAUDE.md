@@ -254,7 +254,7 @@ Do not add Dependabot or any other dependency update bot. Update dependencies by
 Work in order. Each milestone ends with typecheck, lint, format check, tests and build passing. Tick it off in the same commit. If the user asks for one milestone, stop when it is done.
 
 - [x] **M0 Foundation.** Project setup, everything under "Repository files", and CI. Done when CI's steps pass locally and the commit is `Initial Commit`.
-- [ ] **M1 Notes from Git.** Find the range, read the commits and print the default notes. Done when a dry run is correct in real temporary repositories covering a first release, a normal release, re-running an older tag, a floating `v1` tag, a pre-release and non-ASCII text.
+- [x] **M1 Notes from Git.** Find the range, read the commits and print the default notes. Done when a dry run is correct in real temporary repositories covering a first release, a normal release, re-running an older tag, a floating `v1` tag, a pre-release and non-ASCII text.
 - [ ] **M2 Customisation.** The whole `.releaselog.yml`. Done when all three levels work, writing out the default `template` and `formats` gives the same notes as having no config, every placeholder is tested, and mistakes give helpful messages.
 - [ ] **M3 GitHub.** Contributors, new contributors, publishing, the summary preview and the changelog file. Done when creating, updating, drafts, API failures, oversized notes and running twice are tested without using the network.
 - [ ] **M4 Release pipeline.** The workflow described below. Done when it passes actionlint and the logic for moving `v1` is tested.

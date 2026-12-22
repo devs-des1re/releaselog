@@ -10,10 +10,17 @@ inputs:
   tag:
     description: Tag to release. Defaults to the tag that triggered the run.
     required: false
+  previous-tag:
+    description: Start of the range. Defaults to the highest earlier version in the history of the tag.
+    required: false
 
 outputs:
+  notes:
+    description: The finished release notes.
   tag:
     description: The tag that was released.
+  previous-tag:
+    description: The start of the range. Empty for a first release.
 
 runs:
   using: node24

@@ -1,9 +1,13 @@
-import { randomUUID } from "node:crypto";
-import { appendFileSync } from "node:fs";
 import { logger } from "../lib/logger.ts";
+import { fail, getInput, printVerbatim, setOutput } from "./actions.ts";
+import { parseCommit } from "./commits.ts";
+import { listContributors } from "./contributors.ts";
+import { listCommits } from "./git.ts";
+import { renderNotes } from "./notes.ts";
+import { findRange } from "./range.ts";
 
 function resolveTag(): string {
-  const input = process.env.INPUT_TAG?.trim();
+  const input = getInput("tag");
   if (input) {
     return input;
   }
@@ -16,28 +20,37 @@ function resolveTag(): string {
   );
 }
 
-function setOutput(name: string, value: string): void {
-  const file = process.env.GITHUB_OUTPUT;
-  if (!file) {
-    return;
+function main(): void {
+  const repository = process.env.GITHUB_REPOSITORY;
+  if (!repository) {
+    throw new Error("GITHUB_REPOSITORY is not set.");
   }
-  const delimiter = randomUUID();
-  appendFileSync(file, `${name}<<${delimiter}\n${value}\n${delimiter}\n`);
-}
+  const serverUrl = process.env.GITHUB_SERVER_URL || "https://github.com";
 
-function fail(message: string): void {
-  const escaped = message
-    .replaceAll("%", "%25")
-    .replaceAll("\r", "%0D")
-    .replaceAll("\n", "%0A");
-  process.stdout.write(`::error::${escaped}\n`);
-  process.exitCode = 1;
+  const range = findRange(resolveTag(), getInput("previous-tag"));
+  const { tag, previousTag } = range;
+  const commits = listCommits(range.previousCommit, range.commit);
+  logger.info(
+    previousTag
+      ? `Range: ${previousTag} to ${tag}, commits: ${commits.length}`
+      : `Range: first release, up to ${tag}, commits: ${commits.length}`,
+  );
+
+  const notes = renderNotes({
+    tag,
+    previousTag,
+    repositoryUrl: `${serverUrl}/${repository}`,
+    commits: commits.map(parseCommit),
+    contributors: listContributors(commits, serverUrl),
+  });
+  printVerbatim(notes);
+  setOutput("notes", notes);
+  setOutput("tag", tag);
+  setOutput("previous-tag", previousTag ?? "");
 }
 
 try {
-  const tag = resolveTag();
-  logger.info(`Releasing ${tag}`);
-  setOutput("tag", tag);
+  main();
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 }
