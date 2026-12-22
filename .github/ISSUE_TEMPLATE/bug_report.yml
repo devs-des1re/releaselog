@@ -1,0 +1,54 @@
+name: Bug report
+description: Report wrong release notes, a failed run or anything else that does not work as documented.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Remove tokens and other secrets from everything you paste here.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: The tags and commits involved, or a link to a public repository or workflow run that shows the problem.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Action version
+      description: The version after the @ in your workflow.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow step
+      description: The checkout step and the releaselog step from your workflow file.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Config file
+      description: The contents of .releaselog.yml. Leave this empty if you do not have one.
+      render: yaml
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: The log of the releaselog step, including any warnings.
+      render: text
+    validations:
+      required: true

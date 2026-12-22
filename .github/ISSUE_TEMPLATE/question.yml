@@ -1,0 +1,20 @@
+name: Question
+description: Ask how to set up the action, customise the notes or understand a result.
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What would you like to know? Mention what you have already read or tried.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Workflow step or config file
+      description: Paste the relevant part if your question is about a specific setup. Remove any secrets first.
+      render: yaml
+    validations:
+      required: false

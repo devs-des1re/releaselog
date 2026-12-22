@@ -1,0 +1,20 @@
+name: releaselog
+description: Turn the commits between two Git tags into clean release notes and publish them as a GitHub Release.
+author: Arjun Patel
+
+branding:
+  icon: tag
+  color: blue
+
+inputs:
+  tag:
+    description: Tag to release. Defaults to the tag that triggered the run.
+    required: false
+
+outputs:
+  tag:
+    description: The tag that was released.
+
+runs:
+  using: node24
+  main: dist/index.cjs
