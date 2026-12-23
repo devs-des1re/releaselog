@@ -89,8 +89,20 @@ test("escapes Markdown and mentions", () => {
     ["mail me@example.com", "mail me@example.com"],
     [
       "see https://example.com/@me/a_b_c *x*",
-      String.raw`see https://example.com/@me/a_b_c \*x\*`,
+      String.raw`see <https://example.com/@me/a_b_c> \*x\*`,
     ],
+    [
+      "https://en.wikipedia.org/wiki/A_(b)_c",
+      "<https://en.wikipedia.org/wiki/A_(b)_c>",
+    ],
+    ["http://localhost:3000/a_b_c", "<http://localhost:3000/a_b_c>"],
+    [
+      "https://example.com/caf\u00e9_a*b_$x$",
+      "<https://example.com/caf\u00e9_a*b_$x$>",
+    ],
+    ["(see https://example.com/a_(b)).", "(see <https://example.com/a_(b)>)."],
+    ["*https://example.com/a_*", String.raw`\*<https://example.com/a>\_\*`],
+    ["https://-.-/@octocat", "https://-.-/@&#8203;octocat"],
     ["https://@octocat", "https://@&#8203;octocat"],
     ["# heading", String.raw`\# heading`],
     ["#12 is fixed", "#12 is fixed"],
