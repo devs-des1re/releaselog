@@ -289,9 +289,9 @@ Older exact versions such as `@v1.0.4` keep working. A future `v2.0.0` creates `
 - A noticeable change to the default notes is at least a minor version.
 - Move a floating tag only when the new version is the highest one it covers, so re-running an old release cannot move users backwards.
 
-### Workflow
+### Workflows
 
-One workflow. CI runs on every push and on pull requests. The release job runs only for `vX.Y.Z` tags and `alpha`, `beta` or `rc` pre-releases of them, after CI passes:
+`ci.yml` only runs the checks, on every branch push and on pull requests. `release.yml` runs when a `vX.Y.Z` tag, or an `alpha`, `beta` or `rc` pre-release of one, is pushed. It calls `ci.yml` first, and its release job runs only if that passes:
 
 1. Check that the tag is one of these, matches `package.json`, and that `RELEASELOG_PAT` is available.
 2. Publish the release with `uses: ./`, so the action releases itself.
