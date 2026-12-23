@@ -1,8 +1,10 @@
-import type { RawCommit } from "./git.ts";
-
-export interface Contributor {
+export interface Author {
+  key: string;
   name: string;
   login?: string;
+}
+
+export interface Contributor extends Author {
   commits: number;
 }
 
@@ -15,19 +17,24 @@ function findLogin(email: string, serverUrl: string): string | undefined {
   return /^(?:\d+\+)?([a-z\d][\w-]*(?:\[bot\])?)$/i.exec(local)?.[1];
 }
 
-export function listContributors(
-  commits: RawCommit[],
+export function identifyAuthor(
+  name: string,
+  email: string,
   serverUrl: string,
-): Contributor[] {
+): Author {
+  const login = findLogin(email, serverUrl);
+  const key = login ? `@${login.toLowerCase()}` : email.toLowerCase();
+  return { key, name, login };
+}
+
+export function listContributors(authors: Author[]): Contributor[] {
   const contributors = new Map<string, Contributor>();
-  for (const { authorName, authorEmail } of commits) {
-    const login = findLogin(authorEmail, serverUrl);
-    const key = login ? `@${login.toLowerCase()}` : authorEmail.toLowerCase();
-    const known = contributors.get(key);
+  for (const author of authors) {
+    const known = contributors.get(author.key);
     if (known) {
       known.commits += 1;
     } else {
-      contributors.set(key, { name: authorName, login, commits: 1 });
+      contributors.set(author.key, { ...author, commits: 1 });
     }
   }
   return [...contributors.values()].sort((a, b) => {

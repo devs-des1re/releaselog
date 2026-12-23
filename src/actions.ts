@@ -19,11 +19,19 @@ export function printVerbatim(text: string): void {
   process.stdout.write(`::stop-commands::${token}\n${text}\n::${token}::\n`);
 }
 
-export function fail(message: string): void {
+function annotate(level: "warning" | "error", message: string): void {
   const escaped = message
     .replaceAll("%", "%25")
     .replaceAll("\r", "%0D")
     .replaceAll("\n", "%0A");
-  process.stdout.write(`::error::${escaped}\n`);
+  process.stdout.write(`::${level}::${escaped}\n`);
+}
+
+export function warn(message: string): void {
+  annotate("warning", message);
+}
+
+export function fail(message: string): void {
+  annotate("error", message);
   process.exitCode = 1;
 }

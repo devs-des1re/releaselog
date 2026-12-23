@@ -1,75 +1,188 @@
+import { warn } from "./actions.ts";
 import type { Commit } from "./commits.ts";
-import type { Contributor } from "./contributors.ts";
+import { readOptionalFile, type Config } from "./config.ts";
+import type { Author, Contributor } from "./contributors.ts";
 import { encodePath, escapeMarkdown } from "./markdown.ts";
+import {
+  checkPlaceholders,
+  fill,
+  listPlaceholders,
+  TEXT_PLACEHOLDERS,
+  type Values,
+} from "./placeholders.ts";
 
 export interface Release {
   tag: string;
   previousTag?: string;
-  repositoryUrl: string;
+  date: string;
+  serverUrl: string;
+  repository: string;
   commits: Commit[];
   contributors: Contributor[];
+  newContributors: Contributor[];
 }
 
-const BREAKING = "Breaking Changes";
-const OTHER = "Other Changes";
-const SECTIONS: Record<string, string[]> = {
-  [BREAKING]: [],
-  Features: ["feat", "feature"],
-  "Bug Fixes": ["fix", "bugfix", "hotfix"],
-  [OTHER]: [],
-};
+function countCommits(count: number): string {
+  return `${count} ${count === 1 ? "commit" : "commits"}`;
+}
 
-function findSection({ breaking, type }: Commit): string {
-  if (breaking) {
-    return BREAKING;
-  }
-  const match = Object.entries(SECTIONS).find(
-    ([, types]) => type && types.includes(type),
+function formatAuthor({ name, login }: Author): string {
+  return login ? `@${login}` : escapeMarkdown(name);
+}
+
+function getTextValues(release: Release): Values {
+  const { tag, previousTag, date, serverUrl, repository } = release;
+  const [owner = "", repo = ""] = repository.split("/");
+  const repositoryUrl = `${serverUrl}/${repository}`;
+  return {
+    tag,
+    version: tag.replace(/^v(?=\d)/, ""),
+    previous_tag: previousTag ?? "",
+    date,
+    owner,
+    repo,
+    repo_url: repositoryUrl,
+    compare_url: previousTag
+      ? `${repositoryUrl}/compare/${encodePath(previousTag)}...${encodePath(tag)}`
+      : `${repositoryUrl}/commits/${encodePath(tag)}`,
+  };
+}
+
+function getCommitValues(commit: Commit, repositoryUrl: string): Values {
+  const { sha, type, scope, description, pullRequest, author } = commit;
+  return {
+    description: escapeMarkdown(description),
+    scope: scope ? `**${escapeMarkdown(scope)}:** ` : "",
+    type: type ?? "",
+    sha: `[${sha.slice(0, 7)}](${repositoryUrl}/commit/${sha})`,
+    pr: pullRequest
+      ? ` ([#${pullRequest}](${repositoryUrl}/pull/${pullRequest}))`
+      : "",
+    author: formatAuthor(author),
+  };
+}
+
+function groupCommits(
+  commits: Commit[],
+  sections: Config["sections"],
+): Map<string, Commit[]> {
+  const groups = new Map(
+    Array.from(sections.keys(), (title): [string, Commit[]] => [title, []]),
   );
-  return match?.[0] ?? OTHER;
-}
+  const findSection = (type: string | undefined) =>
+    Array.from(sections).find(([, types]) => type && types.includes(type))?.[0];
 
-function renderCommit(commit: Commit, repositoryUrl: string): string {
-  const { sha, scope, description, pullRequest } = commit;
-  const prefix = scope ? `**${escapeMarkdown(scope)}:** ` : "";
-  const link = `([${sha.slice(0, 7)}](${repositoryUrl}/commit/${sha}))`;
-  const suffix = pullRequest
-    ? ` ([#${pullRequest}](${repositoryUrl}/pull/${pullRequest}))`
-    : "";
-  return `- ${prefix}${escapeMarkdown(description)} ${link}${suffix}`;
-}
-
-function renderContributor({ name, login, commits }: Contributor): string {
-  const author = login ? `@${login}` : escapeMarkdown(name);
-  return `- ${author} (${commits} ${commits === 1 ? "commit" : "commits"})`;
-}
-
-function renderDiff({ tag, previousTag, repositoryUrl }: Release): string {
-  if (!previousTag) {
-    return `**All commits:** [${escapeMarkdown(tag)}](${repositoryUrl}/commits/${encodePath(tag)})`;
+  const unmatched: Commit[] = [];
+  for (const commit of commits) {
+    const title =
+      (commit.breaking ? findSection("breaking") : undefined) ??
+      findSection(commit.type) ??
+      findSection("*");
+    const group = title === undefined ? unmatched : groups.get(title);
+    group?.push(commit);
   }
-  const label = `${escapeMarkdown(previousTag)}...${escapeMarkdown(tag)}`;
-  const path = `${encodePath(previousTag)}...${encodePath(tag)}`;
-  return `**Full diff:** [${label}](${repositoryUrl}/compare/${path})`;
+
+  if (unmatched.length > 0) {
+    const types = new Set(unmatched.map(({ type }) => type ?? "no type"));
+    warn(
+      `${countCommits(unmatched.length)} left out because no section lists the type: ${[...types].sort().join(", ")}. Add a section with "*" for the rest, or list the types in exclude.types.`,
+    );
+  }
+  return groups;
 }
 
-export function renderNotes(release: Release): string {
-  const { commits, contributors, repositoryUrl } = release;
-  const blocks = ["## Changelog"];
-  for (const title of Object.keys(SECTIONS)) {
-    const items = commits
-      .filter((commit) => findSection(commit) === title)
-      .map((commit) => renderCommit(commit, repositoryUrl));
-    if (items.length > 0) {
-      blocks.push(`### ${title}`, items.join("\n"));
+function checkTemplate(template: string, groups: Map<string, Commit[]>): void {
+  const used = listPlaceholders(template);
+  for (const [title, commits] of groups) {
+    const isNamed = used.has(`changes:${title}`);
+    if (commits.length === 0 || used.has("changes") !== isNamed) {
+      continue;
     }
+    warn(
+      isNamed
+        ? `The template lists "${title}" twice, through {changes} and {changes:${title}}.`
+        : `The template leaves out "${title}", which has ${countCommits(commits.length)}.`,
+    );
   }
-  if (commits.length === 0) {
-    blocks.push("No changes in this release.");
-  }
-  if (contributors.length > 0) {
-    blocks.push("### Authors", contributors.map(renderContributor).join("\n"));
-  }
-  blocks.push(renderDiff(release));
-  return blocks.join("\n\n");
+}
+
+export function renderRelease(release: Release, config: Config) {
+  const { template, formats } = config;
+  const text = getTextValues(release);
+  const repositoryUrl = `${release.serverUrl}/${release.repository}`;
+
+  const format = (name: keyof Config["formats"], values: Values = {}) =>
+    fill(formats[name], { ...text, ...values });
+
+  const formatContributors = (
+    list: "contributors" | "new_contributors",
+    item: "contributor" | "new_contributor",
+    contributors: Contributor[],
+  ) => {
+    if (contributors.length === 0) {
+      return "";
+    }
+    const items = contributors.map((contributor) =>
+      format(item, {
+        author: formatAuthor(contributor),
+        commits: countCommits(contributor.commits),
+      }),
+    );
+    return format(list, { items: items.join("\n") });
+  };
+
+  const readHighlights = () => {
+    const path = fill(config.highlights, text);
+    const highlights = readOptionalFile(path)?.trim() ?? "";
+    checkPlaceholders(highlights, path, TEXT_PLACEHOLDERS);
+    return fill(highlights, text);
+  };
+
+  const groups = groupCommits(release.commits, config.sections);
+  checkTemplate(template, groups);
+  const sections = Array.from(groups, ([title, commits]): [string, string] => {
+    const items = commits.map((commit) =>
+      format("commit", getCommitValues(commit, repositoryUrl)),
+    );
+    return [
+      title,
+      items.length > 0
+        ? format("section", { title, items: items.join("\n") })
+        : "",
+    ];
+  });
+
+  const blocks: Values = {
+    intro: fill(config.intro, text),
+    outro: fill(config.outro, text),
+    changes:
+      sections
+        .map(([, section]) => section)
+        .filter(Boolean)
+        .join("\n\n") || format("empty"),
+    ...Object.fromEntries(
+      sections.map(([title, section]) => [`changes:${title}`, section]),
+    ),
+    contributors: formatContributors(
+      "contributors",
+      "contributor",
+      release.contributors,
+    ),
+    new_contributors: formatContributors(
+      "new_contributors",
+      "new_contributor",
+      release.newContributors,
+    ),
+    highlights: listPlaceholders(template).has("highlights")
+      ? readHighlights()
+      : "",
+    diff: format(release.previousTag ? "diff" : "first_release_diff"),
+  };
+
+  return {
+    title: fill(config.title, text)
+      .replace(/\s*\n\s*/g, " ")
+      .trim(),
+    notes: fill(template, { ...text, ...blocks }).replace(/^\n+|\n+$/g, ""),
+  };
 }

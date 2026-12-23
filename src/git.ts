@@ -51,13 +51,26 @@ export function listTagsReachableFrom(commit: string): string[] {
     .map((ref) => ref.slice("refs/tags/".length));
 }
 
-export function listCommits(from: string | undefined, to: string): RawCommit[] {
+export function getCommitDate(commit: string): string {
+  const seconds = Number(git("log", "-1", "--format=%ct", commit, "--"));
+  return new Date(seconds * 1000).toISOString().slice(0, 10);
+}
+
+export function listAuthorEmails(commit: string): string[] {
+  return git("log", "--format=%ae", commit, "--").split("\n").filter(Boolean);
+}
+
+export function listCommits(
+  from: string | undefined,
+  to: string,
+  includeMerges: boolean,
+): RawCommit[] {
   const fields = git(
     "-c",
     "i18n.logOutputEncoding=UTF-8",
     "log",
     "-z",
-    "--no-merges",
+    ...(includeMerges ? [] : ["--no-merges"]),
     "--no-show-signature",
     "--format=%H%x00%an%x00%ae%x00%s%x00%b",
     from ? `${from}..${to}` : to,

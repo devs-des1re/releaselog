@@ -16,7 +16,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --minify --outfile=dist/index.cjs",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --minify --outfile=dist/index.cjs && node -e \"fs.copyFileSync('node_modules/yaml/LICENSE','dist/yaml.LICENSE.txt')\"",
     "typecheck": "tsc",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -31,5 +31,8 @@
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
   }
 }

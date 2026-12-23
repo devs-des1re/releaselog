@@ -13,6 +13,10 @@ inputs:
   previous-tag:
     description: Start of the range. Defaults to the highest earlier version in the history of the tag.
     required: false
+  config:
+    description: Path of the config file that customises the notes.
+    required: false
+    default: .releaselog.yml
 
 outputs:
   notes:

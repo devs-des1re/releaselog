@@ -1,7 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -61,6 +67,11 @@ export function createRepository(t: TestContext) {
     tag(name: string): void {
       git(["tag", name]);
     },
+    write(path: string, content: string): void {
+      const file = join(directory, path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, content);
+    },
   };
 }
 
@@ -76,6 +87,7 @@ export function runAction(directory: string, env: Record<string, string>) {
         ...environment,
         INPUT_TAG: "",
         "INPUT_PREVIOUS-TAG": "",
+        INPUT_CONFIG: "",
         GITHUB_REF: "",
         GITHUB_REPOSITORY: "octo/app",
         GITHUB_SERVER_URL: "https://github.com",
@@ -95,7 +107,12 @@ export function runAction(directory: string, env: Record<string, string>) {
       status,
       stdout,
       stderr,
-      error: /^::error::(.*)$/m.exec(stdout)?.[1],
+      error: /^::error::(.*)$/m.exec(stdout)?.[1]?.replaceAll("%0A", "\n"),
+      warnings: Array.from(
+        stdout.matchAll(/^::warning::(.*)$/gm),
+        ([, message]) => message,
+      ),
+      title: /^Title: (.*)$/m.exec(stdout)?.[1],
       notes: outputs.notes,
       tag: outputs.tag,
       previousTag: outputs["previous-tag"],

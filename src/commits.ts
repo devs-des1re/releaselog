@@ -1,6 +1,8 @@
+import type { Config } from "./config.ts";
+import { identifyAuthor, type Author } from "./contributors.ts";
 import type { RawCommit } from "./git.ts";
 
-export interface Commit {
+export interface ParsedCommit {
   sha: string;
   type?: string;
   scope?: string;
@@ -9,11 +11,15 @@ export interface Commit {
   breaking: boolean;
 }
 
+export interface Commit extends ParsedCommit {
+  author: Author;
+}
+
 const CONVENTIONAL = /^([a-z][\w-]*)(?:\(([^()]*)\))?(!)?:\s*(.+)$/i;
 const BREAKING_FOOTER = /^BREAKING[ -]CHANGE:\s/m;
 const TRAILING_PULL_REQUEST = /^(.*\S)\s*\(#(\d+)\)$/;
 
-const KNOWN_TYPES = new Set([
+const KNOWN_TYPES = [
   "feat",
   "feature",
   "fix",
@@ -28,10 +34,13 @@ const KNOWN_TYPES = new Set([
   "ci",
   "chore",
   "revert",
-]);
+];
 
-export function parseCommit({ sha, subject, body }: RawCommit): Commit {
-  const commit: Commit = {
+export function parseCommit(
+  { sha, subject, body }: RawCommit,
+  types: string[] = [],
+): ParsedCommit {
+  const commit: ParsedCommit = {
     sha,
     description: subject.trim() || "No commit message",
     breaking: BREAKING_FOOTER.test(body),
@@ -40,7 +49,8 @@ export function parseCommit({ sha, subject, body }: RawCommit): Commit {
   const [, prefix, scope, bang, rest] =
     CONVENTIONAL.exec(commit.description) ?? [];
   const type = prefix?.toLowerCase();
-  if (type && rest && (KNOWN_TYPES.has(type) || scope || bang)) {
+  const isKnown = [...KNOWN_TYPES, ...types].includes(type ?? "");
+  if (type && rest && (isKnown || scope || bang)) {
     commit.type = type;
     commit.scope = scope?.trim() || undefined;
     commit.description = rest;
@@ -54,4 +64,24 @@ export function parseCommit({ sha, subject, body }: RawCommit): Commit {
     commit.pullRequest = pullRequest;
   }
   return commit;
+}
+
+export function selectCommits(
+  commits: RawCommit[],
+  { sections, exclude }: Pick<Config, "sections" | "exclude">,
+  serverUrl: string,
+): Commit[] {
+  const types = [...sections.values(), exclude.types].flat();
+  const isBot = ({ authorName, authorEmail }: RawCommit) =>
+    /\[bot\]/i.test(`${authorName} ${authorEmail}`);
+  return commits
+    .filter((commit) => !(exclude.bots && isBot(commit)))
+    .map((commit) => ({
+      ...parseCommit(commit, types),
+      author: identifyAuthor(commit.authorName, commit.authorEmail, serverUrl),
+    }))
+    .filter(
+      ({ type, breaking }) =>
+        breaking || !type || !exclude.types.includes(type),
+    );
 }

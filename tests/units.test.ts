@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseCommit } from "../src/commits.ts";
-import { listContributors } from "../src/contributors.ts";
+import { identifyAuthor, listContributors } from "../src/contributors.ts";
 import { encodePath, escapeMarkdown } from "../src/markdown.ts";
 import { compareVersions, parseVersion } from "../src/range.ts";
 
@@ -117,17 +117,12 @@ test("merges contributors and sorts them by commits, then name", () => {
     ["Bot", "49699333+dependabot[bot]@users.noreply.github.com"],
     ["Amy B", "AMY@example.com"],
   ] as const;
-  const commits = authors.map(([authorName, authorEmail]) => ({
-    sha: "",
-    authorName,
-    authorEmail,
-    subject: "",
-    body: "",
-  }));
   assert.deepEqual(
-    listContributors(commits, "https://github.com").map(
-      ({ name, login, commits }) => [login ?? name, commits],
-    ),
+    listContributors(
+      authors.map(([name, email]) =>
+        identifyAuthor(name, email, "https://github.com"),
+      ),
+    ).map(({ name, login, commits }) => [login ?? name, commits]),
     [
       ["Amy", 2],
       ["Octocat", 2],
