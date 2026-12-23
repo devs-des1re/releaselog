@@ -28,9 +28,6 @@ organised release notes and publishes them as a GitHub Release.
 
 ## Getting Started
 
-> [!NOTE]
-> releaselog is in beta. Until `v1.0.0` is released, use `@v1-beta` instead of `@v1`.
-
 ### Add the workflow
 
 Save this as `.github/workflows/release.yml`:
