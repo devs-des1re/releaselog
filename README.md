@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" alt="releaselog logo" width="96" height="96">
+
 # releaselog
 
 **Push a tag. Get clean release notes.**
