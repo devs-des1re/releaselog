@@ -43,6 +43,22 @@ test("keeps entries that were written by hand", () => {
   );
 });
 
+test("finds the title below other content", () => {
+  for (const top of [
+    "<!-- markdownlint-disable -->\n# Changelog",
+    "---\nlayout: page\n---\n\nChangelog\n=========",
+  ]) {
+    assert.equal(
+      add(`${top}\n\n## 0.1.0\n`, "v1.0.0"),
+      `${top}\n\n${entry("v1.0.0")}\n\n## 0.1.0\n`,
+    );
+  }
+  assert.equal(
+    add("## 0.1.0\n\n# Not a title\n", "v1.0.0"),
+    `${entry("v1.0.0")}\n\n## 0.1.0\n\n# Not a title\n`,
+  );
+});
+
 test("replaces the entry when a tag is run again", () => {
   const content = add(add("# Changelog\n", "v1.0.0"), "v1.1.0");
   assert.equal(add(content, "v1.0.0"), content);

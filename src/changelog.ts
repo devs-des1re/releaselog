@@ -4,7 +4,7 @@ import { encodePath, escapeMarkdown } from "./markdown.ts";
 import { compareVersions, parseVersion } from "./range.ts";
 
 const ENTRY = /<!-- releaselog:(\S+) -->\n[\s\S]*?\n<!-- \/releaselog:\1 -->/g;
-const TITLE = /^\s*(?:# .*|[^\n]+\n=+[ \t]*)(?:\n|$)/;
+const FIRST_HEADING = /^(?:#{1,2} .*|[^\n]+\n=+[ \t]*)(?:\n|$)/m;
 const NEXT_HEADING = /^(?:#{1,2} |<!-- releaselog:)/m;
 
 function isOlder(tag: string, than: string): boolean {
@@ -14,12 +14,13 @@ function isOlder(tag: string, than: string): boolean {
 }
 
 function findTop(content: string): number {
-  const title = TITLE.exec(content)?.[0];
-  if (title === undefined) {
+  const heading = FIRST_HEADING.exec(content);
+  if (!heading || heading[0].startsWith("## ")) {
     return 0;
   }
-  const next = NEXT_HEADING.exec(content.slice(title.length));
-  return next ? title.length + next.index : content.length;
+  const end = heading.index + heading[0].length;
+  const next = NEXT_HEADING.exec(content.slice(end));
+  return next ? end + next.index : content.length;
 }
 
 export function addChangelogEntry(
