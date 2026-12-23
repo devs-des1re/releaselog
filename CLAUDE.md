@@ -209,7 +209,7 @@ With these defaults, a tag push needs only this step after a full checkout:
 
 - An explicit `previous-tag` wins. Fail clearly if it does not exist.
 - Otherwise use the highest full semver tag that is lower than the current tag and an ancestor of it. This ignores floating tags such as `v1`.
-- For a stable tag, consider only stable tags. For a pre-release tag, consider both. This repository has no pre-releases, but projects using the action may.
+- For a stable tag, consider only stable tags. For a pre-release tag, consider both. This applies to this repository and to projects using the action.
 - No earlier tag means a first release: include all history and link to the commit list.
 - Never require a branch name. The result depends only on tags and history.
 - Address tags as `refs/tags/<name>` so a branch with the same name is not picked.
@@ -266,7 +266,7 @@ The README leads with the one-step setup, then a sample of the output, then mess
 
 ### Branches
 
-`main` is the only long-lived branch. There is no `dev` branch and there are no pre-releases of this action. Where the global CLAUDE.md passes `dev-branch` or `main-branch` to releaselog, leave them out here.
+`main` is the only long-lived branch. There is no `dev` branch. Pre-releases are tagged on `main` too. Where the global CLAUDE.md passes `dev-branch` or `main-branch` to releaselog, leave them out here.
 
 ### Tags
 
@@ -275,22 +275,30 @@ Releasing `v1.0.5` does two things:
 - Creates `v1.0.5`, which never moves or gets deleted, so `@v1.0.5` always works.
 - Moves `v1` to the same commit, so `@v1` users get the update.
 
+Pre-releases can be `alpha`, `beta` or `rc`, written as `vX.Y.Z-alpha.N`. Each kind has its own floating tag, and none of them ever moves `v1`:
+
+- `v1.1.0-alpha.1` moves `v1-alpha`.
+- `v1.1.0-beta.1` moves `v1-beta`.
+- `v1.1.0-rc.1` moves `v1-rc`.
+
+A stable release moves only `v1`, so `v1-alpha`, `v1-beta` and `v1-rc` stay on their last pre-release until the next one.
+
 Older exact versions such as `@v1.0.4` keep working. A future `v2.0.0` creates `v2` and leaves `v1` where it is.
 
 - Patch: bug fixes. Minor: new features that change nothing for existing users. Major: anything that could break a workflow or a config file.
 - A noticeable change to the default notes is at least a minor version.
-- Move `v1` only when the new version is the highest `v1.x.x`, so re-running an old release cannot move users backwards.
+- Move a floating tag only when the new version is the highest one it covers, so re-running an old release cannot move users backwards.
 
 ### Workflow
 
-One workflow. CI runs on every push and on pull requests. The release job runs only for `vX.Y.Z` tags, after CI passes:
+One workflow. CI runs on every push and on pull requests. The release job runs only for `vX.Y.Z` tags and `alpha`, `beta` or `rc` pre-releases of them, after CI passes:
 
-1. Check that the tag is a plain `vX.Y.Z`, matches `package.json`, and that `RELEASELOG_PAT` is available.
+1. Check that the tag is one of these, matches `package.json`, and that `RELEASELOG_PAT` is available.
 2. Publish the release with `uses: ./`, so the action releases itself.
-3. Move the major tag.
+3. Move the floating tag.
 
 - CI also checks that the committed bundle matches the source.
-- Moving `v1` needs a token with Contents and Workflows write access, stored as `RELEASELOG_PAT`. The default `GITHUB_TOKEN` is refused when the commit changes workflow files, which is what broke releases in the old repository.
+- Moving a floating tag needs a token with Contents and Workflows write access, stored as `RELEASELOG_PAT`. The default `GITHUB_TOKEN` is refused when the commit changes workflow files, which is what broke releases in the old repository.
 - Use `contents: read` by default and `contents: write` only in the release job.
 - Pass workflow values to scripts through `env`, never `${{ }}` inside `run`.
 - Look up the current major version of every action used.
@@ -308,9 +316,9 @@ Confirm these before M5:
 Only when the user asks:
 
 1. Rebuild the bundle and run all checks on `main`.
-2. Run `npm version <patch|minor|major> -m "chore: release %s"`.
+2. Run `npm version <patch|minor|major> -m "chore: release %s"`. For a pre-release, give the full version, such as `npm version 1.1.0-alpha.1 -m "chore: release %s"`.
 3. Push `main` and the new tag.
-4. Confirm that the workflow passed, the release is published, and `v1` points to the new version. A pushed tag alone is not a release.
+4. Confirm that the workflow passed, the release is published, and its floating tag points to the new version. A pushed tag alone is not a release.
 
 ## Testing
 

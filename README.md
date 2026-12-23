@@ -43,7 +43,7 @@ git push origin v1.0.0
 
 `fetch-depth: 0` is required, because the notes are built from the full Git history.
 
-Use `@v1` to receive updates, or pin an exact version such as `@v1.0.0`.
+Use `@v1` to receive updates, or pin an exact version such as `@v1.0.0`. Pre-releases never change `@v1`. To test them, use `@v1-alpha`, `@v1-beta` or `@v1-rc`, which follow the newest pre-release of that kind once there is one.
 
 ## Sample output
 

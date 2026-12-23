@@ -4,17 +4,26 @@ import { fail } from "../src/actions.ts";
 import { findTagCommit, git } from "../src/git.ts";
 import { compareVersions, parseVersion } from "../src/range.ts";
 
+const RELEASE_TAG = /^v(\d+)\.\d+\.\d+(?:-(alpha|beta|rc)\.\d+)?$/;
+
 function parseReleaseTag(tag: string) {
   const version = parseVersion(tag);
-  return version && tag === `v${version.core.join(".")}` ? version : undefined;
+  const match = RELEASE_TAG.exec(tag);
+  if (!version || !match) {
+    return undefined;
+  }
+  const [, major, channel] = match;
+  return { version, floatingTag: `v${major}${channel ? `-${channel}` : ""}` };
 }
 
 function requireReleaseTag(tag: string) {
-  const version = parseReleaseTag(tag);
-  if (!version) {
-    throw new Error(`The tag "${tag}" is not a plain version such as v1.2.3.`);
+  const release = parseReleaseTag(tag);
+  if (!release) {
+    throw new Error(
+      `The tag "${tag}" is not a version such as v1.2.3 or v1.2.3-alpha.1. Accepted pre-releases: alpha, beta, rc.`,
+    );
   }
-  return version;
+  return release;
 }
 
 function check(tag: string): void {
@@ -29,7 +38,7 @@ function check(tag: string): void {
   }
   if (process.env.HAS_RELEASELOG_PAT !== "true") {
     throw new Error(
-      "The RELEASELOG_PAT secret is missing. It needs Contents and Workflows write access to move the major tag.",
+      "The RELEASELOG_PAT secret is missing. It needs Contents and Workflows write access to move the floating tag.",
     );
   }
   logger.info(`${tag} is ready to release.`);
@@ -47,45 +56,43 @@ function listRemoteTags(): Map<string, string> {
   );
 }
 
-function moveMajorTag(tag: string): void {
-  const version = requireReleaseTag(tag);
+function moveFloatingTag(tag: string): void {
+  const { version, floatingTag } = requireReleaseTag(tag);
   const commit = findTagCommit(tag);
   if (!commit) {
     throw new Error(`The tag "${tag}" does not exist in this checkout.`);
   }
-  const majorTag = `v${version.core[0]}`;
   const remoteTags = listRemoteTags();
   for (const candidate of remoteTags.keys()) {
     const other = parseReleaseTag(candidate);
     if (
-      other &&
-      other.core[0] === version.core[0] &&
-      compareVersions(other, version) > 0
+      other?.floatingTag === floatingTag &&
+      compareVersions(other.version, version) > 0
     ) {
       logger.info(
-        `${majorTag} was not moved, because ${candidate} is newer than ${tag}.`,
+        `${floatingTag} was not moved, because ${candidate} is newer than ${tag}.`,
       );
       return;
     }
   }
-  const current = remoteTags.get(majorTag) ?? "";
-  if ((remoteTags.get(`${majorTag}^{}`) ?? current) === commit) {
-    logger.info(`${majorTag} already points to ${tag}.`);
+  const current = remoteTags.get(floatingTag) ?? "";
+  if ((remoteTags.get(`${floatingTag}^{}`) ?? current) === commit) {
+    logger.info(`${floatingTag} already points to ${tag}.`);
     return;
   }
-  const ref = `refs/tags/${majorTag}`;
+  const ref = `refs/tags/${floatingTag}`;
   git(
     "push",
     `--force-with-lease=${ref}:${current}`,
     "origin",
     `${commit}:${ref}`,
   );
-  logger.info(`${majorTag} now points to ${tag}.`);
+  logger.info(`${floatingTag} now points to ${tag}.`);
 }
 
 const commands: Record<string, (tag: string) => void> = {
   check,
-  "move-major-tag": moveMajorTag,
+  "move-floating-tag": moveFloatingTag,
 };
 
 try {

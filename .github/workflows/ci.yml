@@ -67,9 +67,9 @@ jobs:
           HAS_RELEASELOG_PAT: ${{ secrets.RELEASELOG_PAT != '' }}
       - name: Publish the release
         uses: ./
-      - name: Move the major tag
+      - name: Move the floating tag
         run: |
           gh auth setup-git
-          node scripts/release.ts move-major-tag
+          node scripts/release.ts move-floating-tag
         env:
           GH_TOKEN: ${{ secrets.RELEASELOG_PAT }}
