@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { limitBody } from "../src/publish.ts";
 import type { FakeRelease } from "./fake-github.ts";
 import {
   commitLink,
@@ -347,4 +348,19 @@ test("shortens notes that are too long for GitHub", (t) => {
   ]);
   const changelog = readFileSync(join(repo.directory, "CHANGELOG.md"), "utf8");
   assert.ok(changelog.includes(line.repeat(1300)));
+});
+
+test("closes collapsed sections when the notes are shortened", () => {
+  const item = "- change\n";
+  const section = (count: number) =>
+    `<details>\n<summary>Fixes</summary>\n\n${item.repeat(count)}\n</details>\n\n`;
+  const ending =
+    "\n\n</details>\n\nThese notes were shortened. [See every change](url).";
+  const body = limitBody(
+    `${section(1)}- \\<details>\n\n${section(20_000)}`,
+    "url",
+  );
+  assert.ok(body.length <= 125_000);
+  assert.ok(body.endsWith(`- change${ending}`));
+  assert.equal(body.split("\n</details>").length, 3);
 });

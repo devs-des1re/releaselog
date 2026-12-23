@@ -19,18 +19,35 @@ export interface Publication {
   prerelease: boolean;
 }
 
+function closeDetails(text: string): string {
+  const opened = text.match(/(?<!\\)<details\b/gi)?.length ?? 0;
+  const closed = text.match(/<\/details>/gi)?.length ?? 0;
+  return "\n\n</details>".repeat(Math.max(0, opened - closed));
+}
+
 export function limitBody(notes: string, compareUrl: string): string {
   if (notes.length <= MAX_BODY_LENGTH) {
     return notes;
   }
   const ending = `\n\nThese notes were shortened. [See every change](${compareUrl}).`;
-  const available = MAX_BODY_LENGTH - ending.length;
-  const lineBreak = notes.lastIndexOf("\n", available);
-  const kept = notes.slice(0, lineBreak > 0 ? lineBreak : available);
+  const cut = (reserved: number) => {
+    const available = MAX_BODY_LENGTH - ending.length - reserved;
+    const lineBreak = notes.lastIndexOf("\n", available);
+    return notes
+      .slice(0, lineBreak > 0 ? lineBreak : available)
+      .toWellFormed()
+      .trimEnd();
+  };
+  let reserved = 0;
+  let kept = cut(reserved);
+  while (closeDetails(kept).length > reserved) {
+    reserved = closeDetails(kept).length;
+    kept = cut(reserved);
+  }
   warn(
     `The notes have ${notes.length} characters and GitHub allows ${MAX_BODY_LENGTH}, so the end was cut off.`,
   );
-  return `${kept.toWellFormed().trimEnd()}${ending}`;
+  return `${kept}${closeDetails(kept)}${ending}`;
 }
 
 async function findRelease(
