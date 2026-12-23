@@ -30,13 +30,16 @@ jobs:
         run: |
           git add --intent-to-add dist
           git diff --exit-code -- dist
-      - name: Create a tag for the bundled action
-        run: git tag v0.0.0
+      - name: Create a branch and tag for the bundled action
+        run: |
+          git branch bundle-check
+          git tag v0.0.0
       - name: Run the bundled action
         id: action
         uses: ./
         with:
           tag: v0.0.0
+          main-branch: bundle-check
           dry-run: true
       - name: Check the action outputs
         run: |

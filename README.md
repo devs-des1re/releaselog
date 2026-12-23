@@ -277,6 +277,8 @@ jobs:
 | `token`          | `${{ github.token }}`      | Token with `contents: write`                                |
 | `tag`            | tag that triggered the run | Tag to release                                              |
 | `previous-tag`   | found automatically        | Start of the range                                          |
+| `main-branch`    | `main`, if it exists       | Branch that stable releases must be on                      |
+| `dev-branch`     | `dev`, if it exists        | Branch that pre-releases must be on                         |
 | `config`         | `.releaselog.yml`          | Config file path                                            |
 | `draft`          | `false`                    | Publish as a draft                                          |
 | `prerelease`     | `auto`                     | `auto` follows the tag, or `true` or `false`                |
@@ -291,6 +293,23 @@ jobs:
 | `tag`          | The tag that was released                     |
 | `previous-tag` | Start of the range, empty for a first release |
 | `release-url`  | Link to the release, empty for a dry run      |
+
+## Branches
+
+By default, stable releases such as `v1.1.0` must be on `main`, and pre-releases such as `v1.1.0-beta.1` must be on `dev`. The action stops before publishing if a tag is on the wrong branch.
+
+If your branches have other names, set them:
+
+```yaml
+- uses: devs-des1re/releaselog@v1
+  with:
+    main-branch: stable
+    dev-branch: next
+```
+
+If you use one branch for everything, there is nothing to set up. A default branch that does not exist is not checked. Push the branch before the tag, or both together.
+
+After a stable release, merge `main` back into `dev`, so the next pre-release starts from that version.
 
 ## Good to know
 

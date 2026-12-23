@@ -1,10 +1,21 @@
-import { findTagCommit, isShallow, listTagsReachableFrom } from "./git.ts";
+import {
+  findBranchCommit,
+  findTagCommit,
+  isAncestor,
+  isShallow,
+  listTagsReachableFrom,
+} from "./git.ts";
 
 export interface Range {
   tag: string;
   commit: string;
   previousTag?: string;
   previousCommit?: string;
+}
+
+interface Branches {
+  main: string;
+  dev: string;
 }
 
 interface Version {
@@ -90,7 +101,37 @@ function findPreviousTag(tag: string, commit: string): string | undefined {
   return best?.tag;
 }
 
-export function findRange(tag: string, requestedPreviousTag: string): Range {
+function checkBranch(tag: string, commit: string, branches: Branches): void {
+  const version = parseVersion(tag);
+  if (!version) {
+    return;
+  }
+  const isStable = version.prerelease.length === 0;
+  const [kind, input, requested, fallback] = isStable
+    ? ["Stable releases", "main-branch", branches.main, "main"]
+    : ["Pre-releases", "dev-branch", branches.dev, "dev"];
+  const branch = requested || fallback;
+  const head = findBranchCommit(branch);
+  if (!head) {
+    if (requested) {
+      throw new Error(
+        `The branch "${branch}" from the ${input} input does not exist in this checkout.`,
+      );
+    }
+    return;
+  }
+  if (!isAncestor(commit, head)) {
+    throw new Error(
+      `The tag "${tag}" is not on the branch "${branch}". ${kind} must be on that branch. Push the branch before the tag, or set the ${input} input to another branch.`,
+    );
+  }
+}
+
+export function findRange(
+  tag: string,
+  requestedPreviousTag: string,
+  branches: Branches,
+): Range {
   if (isShallow()) {
     throw new Error(
       "The checkout is shallow, so the history is incomplete. Set fetch-depth: 0 on the actions/checkout step.",
@@ -100,6 +141,7 @@ export function findRange(tag: string, requestedPreviousTag: string): Range {
   if (!commit) {
     throw new Error(`The tag "${tag}" does not exist in this checkout.`);
   }
+  checkBranch(tag, commit, branches);
   const previousTag = requestedPreviousTag || findPreviousTag(tag, commit);
   if (!previousTag) {
     return { tag, commit };

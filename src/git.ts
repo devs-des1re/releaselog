@@ -39,6 +39,21 @@ export function findTagCommit(tag: string): string | undefined {
   return git("rev-parse", "--verify", `${ref}^{commit}`).trim();
 }
 
+export function findBranchCommit(branch: string): string | undefined {
+  return [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]
+    .filter((ref) => run(["show-ref", "--verify", "--quiet", ref]).status === 0)
+    .map((ref) => git("rev-parse", "--verify", ref).trim())[0];
+}
+
+export function isAncestor(ancestor: string, commit: string): boolean {
+  const args = ["merge-base", "--is-ancestor", ancestor, commit];
+  const { status, stderr } = run(args);
+  if (status !== 0 && status !== 1) {
+    throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
+  }
+  return status === 0;
+}
+
 export function listTagsReachableFrom(commit: string): string[] {
   return git(
     "for-each-ref",

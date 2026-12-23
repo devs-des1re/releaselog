@@ -69,7 +69,10 @@ async function main(): Promise<void> {
   const prerelease = isPrerelease(requestedTag);
   const config = loadConfig(getInput("config"));
 
-  const range = findRange(requestedTag, getInput("previous-tag"));
+  const range = findRange(requestedTag, getInput("previous-tag"), {
+    main: getInput("main-branch"),
+    dev: getInput("dev-branch"),
+  });
   const { tag, commit, previousTag, previousCommit } = range;
   const selected = selectCommits(
     listCommits(previousCommit, commit, !config.exclude.merges),

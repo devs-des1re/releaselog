@@ -307,3 +307,56 @@ test("uses the server URL for links and noreply addresses", (t) => {
 **All commits:** [v1.0.0](https://git.example.com/octo/app/commits/v1.0.0)`,
   );
 });
+
+test("takes stable releases from main and pre-releases from dev", (t) => {
+  const repo = createRepository(t);
+  repo.commit("feat: one");
+  repo.tag("v1.0.0");
+  repo.git(["switch", "--quiet", "--create", "dev"]);
+  repo.commit("feat: two");
+  repo.tag("v1.1.0-beta.1");
+  repo.tag("v1.1.0");
+  repo.git(["switch", "--quiet", "main"]);
+  repo.commit("fix: three");
+  repo.tag("v1.0.1");
+  repo.tag("v1.0.2-beta.1");
+
+  const run = (tag: string, env: Record<string, string> = {}) => {
+    const { error, previousTag } = runAction(repo.directory, {
+      INPUT_TAG: tag,
+      "INPUT_DRY-RUN": "true",
+      ...env,
+    });
+    return error ?? previousTag;
+  };
+  assert.equal(run("v1.1.0-beta.1"), "v1.0.0");
+  assert.equal(run("v1.0.1"), "v1.0.0");
+  assert.equal(
+    run("v1.1.0"),
+    'The tag "v1.1.0" is not on the branch "main". Stable releases must be on that branch. Push the branch before the tag, or set the main-branch input to another branch.',
+  );
+  assert.equal(
+    run("v1.0.2-beta.1"),
+    'The tag "v1.0.2-beta.1" is not on the branch "dev". Pre-releases must be on that branch. Push the branch before the tag, or set the dev-branch input to another branch.',
+  );
+  assert.equal(run("v1.1.0", { "INPUT_MAIN-BRANCH": "dev" }), "v1.0.0");
+  assert.equal(run("v1.0.2-beta.1", { "INPUT_DEV-BRANCH": "main" }), "v1.0.1");
+  assert.equal(
+    run("v1.0.1", { "INPUT_MAIN-BRANCH": "stable" }),
+    'The branch "stable" from the main-branch input does not exist in this checkout.',
+  );
+});
+
+test("compares with the branch on the remote, not an old local copy", (t) => {
+  const repo = createRepository(t);
+  repo.commit("feat: one");
+  repo.tag("v1.0.0");
+  repo.git(["switch", "--quiet", "--detach"]);
+  repo.commit("feat: two");
+  repo.tag("v1.1.0");
+  repo.git(["update-ref", "refs/remotes/origin/main", "HEAD"]);
+
+  const result = runAction(repo.directory, { INPUT_TAG: "v1.1.0" });
+  assert.equal(result.error, undefined);
+  assert.equal(result.previousTag, "v1.0.0");
+});

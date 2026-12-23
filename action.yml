@@ -17,6 +17,12 @@ inputs:
   previous-tag:
     description: Start of the range. Defaults to the highest earlier version in the history of the tag.
     required: false
+  main-branch:
+    description: Branch that stable releases must be on. Defaults to main, if it exists.
+    required: false
+  dev-branch:
+    description: Branch that pre-releases must be on. Defaults to dev, if it exists.
+    required: false
   config:
     description: Path of the config file that customises the notes.
     required: false
