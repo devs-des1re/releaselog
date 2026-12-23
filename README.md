@@ -351,4 +351,4 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set
 
 ## License
 
-[MIT](LICENSE) (c) Arjun Patel
+[MIT](LICENSE) © Arjun Patel
