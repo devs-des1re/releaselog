@@ -1,16 +1,27 @@
 import { logger } from "../lib/logger.ts";
-import { fail, getInput, printVerbatim, setOutput } from "./actions.ts";
-import { selectCommits } from "./commits.ts";
-import { loadConfig } from "./config.ts";
 import {
-  identifyAuthor,
+  fail,
+  getBooleanInput,
+  getInput,
+  printVerbatim,
+  setOutput,
+  writeSummary,
+} from "./actions.ts";
+import { updateChangelog } from "./changelog.ts";
+import { selectCommits } from "./commits.ts";
+import { loadConfig, type Config } from "./config.ts";
+import {
+  findNewContributors,
   listContributors,
-  type Contributor,
+  resolveLogins,
 } from "./contributors.ts";
-import { getCommitDate, listAuthorEmails, listCommits } from "./git.ts";
+import { getCommitDate, listCommits } from "./git.ts";
+import { createClient } from "./github.ts";
+import { escapeMarkdown } from "./markdown.ts";
 import { renderRelease } from "./notes.ts";
 import { listPlaceholders } from "./placeholders.ts";
-import { findRange } from "./range.ts";
+import { limitBody, publishRelease } from "./publish.ts";
+import { findRange, parseVersion } from "./range.ts";
 
 function resolveTag(): string {
   const input = getInput("tag");
@@ -26,42 +37,68 @@ function resolveTag(): string {
   );
 }
 
-function findNewContributors(
-  contributors: Contributor[],
-  previousCommit: string,
-  serverUrl: string,
-): Contributor[] {
-  const known = new Set(
-    listAuthorEmails(previousCommit).map(
-      (email) => identifyAuthor("", email, serverUrl).key,
-    ),
-  );
-  return contributors.filter(({ key }) => !known.has(key));
+function isPrerelease(tag: string): boolean {
+  if ((getInput("prerelease") || "auto").toLowerCase() === "auto") {
+    return (parseVersion(tag)?.prerelease.length ?? 0) > 0;
+  }
+  return getBooleanInput("prerelease", ["auto"]);
 }
 
-function main(): void {
+function showsAuthors({ template, formats }: Config): boolean {
+  const blocks = listPlaceholders(template);
+  return (
+    blocks.has("contributors") ||
+    blocks.has("new_contributors") ||
+    listPlaceholders(formats.commit).has("author")
+  );
+}
+
+async function main(): Promise<void> {
   const repository = process.env.GITHUB_REPOSITORY;
   if (!repository) {
     throw new Error("GITHUB_REPOSITORY is not set.");
   }
   const serverUrl = process.env.GITHUB_SERVER_URL || "https://github.com";
+  const apiUrl = process.env.GITHUB_API_URL || "https://api.github.com";
+  const token = getInput("token");
+  const client = token ? createClient(apiUrl, token) : undefined;
 
+  const requestedTag = resolveTag();
+  const draft = getBooleanInput("draft");
+  const dryRun = getBooleanInput("dry-run");
+  const prerelease = isPrerelease(requestedTag);
   const config = loadConfig(getInput("config"));
-  const range = findRange(resolveTag(), getInput("previous-tag"));
+
+  const range = findRange(requestedTag, getInput("previous-tag"));
   const { tag, commit, previousTag, previousCommit } = range;
-  const commits = selectCommits(
+  const selected = selectCommits(
     listCommits(previousCommit, commit, !config.exclude.merges),
     config,
     serverUrl,
   );
   logger.info(
     previousTag
-      ? `Range: ${previousTag} to ${tag}, commits: ${commits.length}`
-      : `Range: first release, up to ${tag}, commits: ${commits.length}`,
+      ? `Range: ${previousTag} to ${tag}, commits: ${selected.length}`
+      : `Range: first release, up to ${tag}, commits: ${selected.length}`,
   );
 
+  const commits =
+    client && showsAuthors(config)
+      ? await resolveLogins(selected, client, repository)
+      : selected;
   const contributors = listContributors(commits.map(({ author }) => author));
-  const { title, notes } = renderRelease(
+  const newContributors =
+    previousCommit && listPlaceholders(config.template).has("new_contributors")
+      ? await findNewContributors(
+          contributors,
+          previousCommit,
+          serverUrl,
+          client,
+          repository,
+        )
+      : [];
+
+  const { title, notes, compareUrl } = renderRelease(
     {
       tag,
       previousTag,
@@ -70,22 +107,41 @@ function main(): void {
       repository,
       commits,
       contributors,
-      newContributors:
-        previousCommit &&
-        listPlaceholders(config.template).has("new_contributors")
-          ? findNewContributors(contributors, previousCommit, serverUrl)
-          : [],
+      newContributors,
     },
     config,
   );
-  printVerbatim(`Title: ${title}\n\n${notes}`);
-  setOutput("notes", notes);
+  const body = limitBody(notes, compareUrl);
+  printVerbatim(`Title: ${title}\n\n${body}`);
+  setOutput("notes", body);
   setOutput("tag", tag);
   setOutput("previous-tag", previousTag ?? "");
+  writeSummary(`# ${escapeMarkdown(title || tag)}\n\n${body}\n`);
+
+  const changelogFile = getInput("changelog-file");
+  if (changelogFile) {
+    updateChangelog(changelogFile, tag, title, notes);
+    logger.info(`Added the notes to ${changelogFile}`);
+  }
+
+  if (dryRun) {
+    logger.info("Dry run, so nothing was published");
+    return;
+  }
+  if (!client) {
+    throw new Error("The token input is empty, so nothing was published.");
+  }
+  const url = await publishRelease(client, repository, {
+    tag,
+    title,
+    body,
+    draft,
+    prerelease,
+  });
+  setOutput("release-url", url);
+  logger.info(`Release: ${url}`);
 }
 
-try {
-  main();
-} catch (error) {
+main().catch((error: unknown) => {
   fail(error instanceof Error ? error.message : String(error));
-}
+});

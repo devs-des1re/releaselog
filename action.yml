@@ -7,6 +7,10 @@ branding:
   color: blue
 
 inputs:
+  token:
+    description: GitHub token with contents write access.
+    required: false
+    default: ${{ github.token }}
   tag:
     description: Tag to release. Defaults to the tag that triggered the run.
     required: false
@@ -17,6 +21,21 @@ inputs:
     description: Path of the config file that customises the notes.
     required: false
     default: .releaselog.yml
+  draft:
+    description: Publish the release as a draft.
+    required: false
+    default: "false"
+  prerelease:
+    description: Mark the release as a pre-release. Set auto to follow the tag, or true or false.
+    required: false
+    default: auto
+  dry-run:
+    description: Generate everything without publishing.
+    required: false
+    default: "false"
+  changelog-file:
+    description: Path of a changelog file that also receives the notes.
+    required: false
 
 outputs:
   notes:
@@ -25,6 +44,8 @@ outputs:
     description: The tag that was released.
   previous-tag:
     description: The start of the range. Empty for a first release.
+  release-url:
+    description: Link to the release. Empty for a dry run.
 
 runs:
   using: node24

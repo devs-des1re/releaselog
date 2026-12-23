@@ -1,7 +1,7 @@
 import { warn } from "./actions.ts";
 import type { Commit } from "./commits.ts";
 import { readOptionalFile, type Config } from "./config.ts";
-import type { Author, Contributor } from "./contributors.ts";
+import type { Contributor } from "./contributors.ts";
 import { encodePath, escapeMarkdown } from "./markdown.ts";
 import {
   checkPlaceholders,
@@ -26,7 +26,10 @@ function countCommits(count: number): string {
   return `${count} ${count === 1 ? "commit" : "commits"}`;
 }
 
-function formatAuthor({ name, login }: Author): string {
+function formatAuthor({
+  name,
+  login,
+}: Pick<Contributor, "name" | "login">): string {
   return login ? `@${login}` : escapeMarkdown(name);
 }
 
@@ -180,6 +183,7 @@ export function renderRelease(release: Release, config: Config) {
   };
 
   return {
+    compareUrl: text.compare_url ?? "",
     title: fill(config.title, text)
       .replace(/\s*\n\s*/g, " ")
       .trim(),

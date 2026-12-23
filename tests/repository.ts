@@ -10,8 +10,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
+import type { FakeGitHub } from "./fake-github.ts";
 
 const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));
+const fakeGitHub = new URL("./fake-github.ts", import.meta.url).href;
 
 const arjun = {
   name: "Arjun Patel",
@@ -75,26 +77,50 @@ export function createRepository(t: TestContext) {
   };
 }
 
-export function runAction(directory: string, env: Record<string, string>) {
+export function createGitHub(state: Partial<FakeGitHub> = {}): FakeGitHub {
+  return { logins: {}, releases: [], failures: [], requests: [], ...state };
+}
+
+export function runAction(
+  directory: string,
+  env: Record<string, string>,
+  github = createGitHub(),
+) {
   const files = mkdtempSync(join(tmpdir(), "releaselog-output-"));
   const outputFile = join(files, "output");
+  const summaryFile = join(files, "summary");
+  const stateFile = join(files, "github.json");
   writeFileSync(outputFile, "");
+  writeFileSync(summaryFile, "");
+  writeFileSync(stateFile, JSON.stringify({ ...github, requests: [] }));
   try {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [entry], {
-      cwd: directory,
-      encoding: "utf8",
-      env: {
-        ...environment,
-        INPUT_TAG: "",
-        "INPUT_PREVIOUS-TAG": "",
-        INPUT_CONFIG: "",
-        GITHUB_REF: "",
-        GITHUB_REPOSITORY: "octo/app",
-        GITHUB_SERVER_URL: "https://github.com",
-        GITHUB_OUTPUT: outputFile,
-        ...env,
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      ["--import", fakeGitHub, entry],
+      {
+        cwd: directory,
+        encoding: "utf8",
+        env: {
+          ...environment,
+          INPUT_TOKEN: "secret-token",
+          INPUT_TAG: "",
+          "INPUT_PREVIOUS-TAG": "",
+          INPUT_CONFIG: "",
+          INPUT_DRAFT: "false",
+          INPUT_PRERELEASE: "auto",
+          "INPUT_DRY-RUN": "false",
+          "INPUT_CHANGELOG-FILE": "",
+          FAKE_GITHUB_STATE: stateFile,
+          GITHUB_API_URL: "https://api.example.com",
+          GITHUB_STEP_SUMMARY: summaryFile,
+          GITHUB_REF: "",
+          GITHUB_REPOSITORY: "octo/app",
+          GITHUB_SERVER_URL: "https://github.com",
+          GITHUB_OUTPUT: outputFile,
+          ...env,
+        },
       },
-    });
+    );
     const outputs = Object.fromEntries(
       Array.from(
         readFileSync(outputFile, "utf8").matchAll(
@@ -103,6 +129,7 @@ export function runAction(directory: string, env: Record<string, string>) {
         ([, name, , value]) => [name, value],
       ),
     ) as Record<string, string | undefined>;
+    Object.assign(github, JSON.parse(readFileSync(stateFile, "utf8")));
     return {
       status,
       stdout,
@@ -116,6 +143,8 @@ export function runAction(directory: string, env: Record<string, string>) {
       notes: outputs.notes,
       tag: outputs.tag,
       previousTag: outputs["previous-tag"],
+      releaseUrl: outputs["release-url"],
+      summary: readFileSync(summaryFile, "utf8"),
     };
   } finally {
     rmSync(files, { recursive: true });

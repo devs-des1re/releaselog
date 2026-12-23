@@ -35,6 +35,7 @@ jobs:
         uses: ./
         with:
           tag: v0.0.0
+          dry-run: true
       - name: Check the action outputs
         run: |
           test "$TAG" = v0.0.0
