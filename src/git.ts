@@ -9,7 +9,7 @@ export interface RawCommit {
 }
 
 function run(args: string[]) {
-  const result = spawnSync("git", args, {
+  const result = spawnSync("git", ["-c", "log.showSignature=false", ...args], {
     encoding: "utf8",
     maxBuffer: Infinity,
   });
@@ -86,7 +86,6 @@ export function listCommits(
     "log",
     "-z",
     ...(includeMerges ? [] : ["--no-merges"]),
-    "--no-show-signature",
     "--format=%H%x00%an%x00%ae%x00%s%x00%b",
     from ? `${from}..${to}` : to,
     "--",

@@ -364,3 +364,26 @@ test("compares with the branch on the remote, not an old local copy", (t) => {
   assert.equal(result.error, undefined);
   assert.equal(result.previousTag, "v1.0.0");
 });
+
+test("reads signed commits when Git is set to show signatures", (t) => {
+  const repo = createRepository(t);
+  repo.commit("feat: one");
+  const signed = repo
+    .git(["cat-file", "commit", "HEAD"])
+    .replace(
+      "\n\n",
+      "\ngpgsig -----BEGIN SSH SIGNATURE-----\n AAAA\n -----END SSH SIGNATURE-----\n\n",
+    );
+  const sha = repo.git(
+    ["hash-object", "-t", "commit", "-w", "--stdin"],
+    undefined,
+    `${signed}\n`,
+  );
+  repo.git(["reset", "--quiet", "--hard", sha]);
+  repo.tag("v1.0.0");
+  repo.git(["config", "log.showSignature", "true"]);
+
+  const result = runAction(repo.directory, { INPUT_TAG: "v1.0.0" });
+  assert.equal(result.error, undefined);
+  assert.match(result.notes ?? "", /- one /);
+});
