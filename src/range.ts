@@ -102,6 +102,16 @@ function findPreviousTag(tag: string, commit: string): string | undefined {
 }
 
 function checkBranch(tag: string, commit: string, branches: Branches): void {
+  for (const [input, branch] of [
+    ["main-branch", branches.main],
+    ["dev-branch", branches.dev],
+  ] as const) {
+    if (branch && !findBranchCommit(branch)) {
+      throw new Error(
+        `The branch "${branch}" from the ${input} input does not exist in this checkout.`,
+      );
+    }
+  }
   const version = parseVersion(tag);
   if (!version) {
     return;
@@ -112,15 +122,7 @@ function checkBranch(tag: string, commit: string, branches: Branches): void {
     : ["Pre-releases", "dev-branch", branches.dev, "dev"];
   const branch = requested || fallback;
   const head = findBranchCommit(branch);
-  if (!head) {
-    if (requested) {
-      throw new Error(
-        `The branch "${branch}" from the ${input} input does not exist in this checkout.`,
-      );
-    }
-    return;
-  }
-  if (!isAncestor(commit, head)) {
+  if (head && !isAncestor(commit, head)) {
     throw new Error(
       `The tag "${tag}" is not on the branch "${branch}". ${kind} must be on that branch. Push the branch before the tag, or set the ${input} input to another branch.`,
     );

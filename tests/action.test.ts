@@ -345,6 +345,10 @@ test("takes stable releases from main and pre-releases from dev", (t) => {
     run("v1.0.1", { "INPUT_MAIN-BRANCH": "stable" }),
     'The branch "stable" from the main-branch input does not exist in this checkout.',
   );
+  assert.equal(
+    run("v1.0.1", { "INPUT_DEV-BRANCH": "next" }),
+    'The branch "next" from the dev-branch input does not exist in this checkout.',
+  );
 });
 
 test("compares with the branch on the remote, not an old local copy", (t) => {
