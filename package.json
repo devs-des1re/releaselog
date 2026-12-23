@@ -1,6 +1,6 @@
 {
   "name": "releaselog",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0",
   "private": true,
   "description": "Turn the commits between two Git tags into clean release notes and publish them as a GitHub Release.",
   "license": "MIT",
