@@ -262,7 +262,7 @@ Work in order. Each milestone ends with typecheck, lint, format check, tests and
 - [x] **M4 Release pipeline.** The workflow described below. Done when it passes actionlint and the logic for moving `v1` is tested.
 - [ ] **M5 v1.0.0.** README and first release. Done when the release is published, `v1` and `v1.0.0` point to the same commit, and another repository has used `@v1` successfully.
 
-The README leads with the one-step setup, then a sample of the output, then message customisation with examples to copy, then inputs and outputs.
+The README follows the style of the Krate README: a centred header, short highlights, then the one-step setup, a sample of the output, then message customisation with examples to copy, then inputs and outputs.
 
 ## Versions and releases
 
