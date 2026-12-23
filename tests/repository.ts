@@ -24,7 +24,7 @@ export const octocat = {
   email: "octocat@users.noreply.github.com",
 };
 
-const environment = {
+export const environment = {
   ...process.env,
   GIT_CONFIG_GLOBAL: "/dev/null",
   GIT_CONFIG_NOSYSTEM: "1",
@@ -69,7 +69,7 @@ export function createRepository(t: TestContext) {
     tag(name: string): void {
       git(["tag", name]);
     },
-    write(path: string, content: string): void {
+    write: (path: string, content: string): void => {
       const file = join(directory, path);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, content);

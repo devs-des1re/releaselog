@@ -257,7 +257,7 @@ Work in order. Each milestone ends with typecheck, lint, format check, tests and
 - [x] **M1 Notes from Git.** Find the range, read the commits and print the default notes. Done when a dry run is correct in real temporary repositories covering a first release, a normal release, re-running an older tag, a floating `v1` tag, a pre-release and non-ASCII text.
 - [x] **M2 Customisation.** The whole `.releaselog.yml`. Done when all three levels work, writing out the default `template` and `formats` gives the same notes as having no config, every placeholder is tested, and mistakes give helpful messages.
 - [x] **M3 GitHub.** Contributors, new contributors, publishing, the summary preview and the changelog file. Done when creating, updating, drafts, API failures, oversized notes and running twice are tested without using the network.
-- [ ] **M4 Release pipeline.** The workflow described below. Done when it passes actionlint and the logic for moving `v1` is tested.
+- [x] **M4 Release pipeline.** The workflow described below. Done when it passes actionlint and the logic for moving `v1` is tested.
 - [ ] **M5 v1.0.0.** README and first release. Done when the release is published, `v1` and `v1.0.0` point to the same commit, and another repository has used `@v1` successfully.
 
 The README leads with the one-step setup, then a sample of the output, then message customisation with examples to copy, then inputs and outputs.

@@ -19,7 +19,7 @@ function run(args: string[]) {
   return result;
 }
 
-function git(...args: string[]): string {
+export function git(...args: string[]): string {
   const { status, stdout, stderr } = run(args);
   if (status !== 0) {
     throw new Error(`git ${args.join(" ")} failed: ${stderr.trim()}`);
