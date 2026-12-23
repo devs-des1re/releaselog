@@ -189,6 +189,8 @@ Keep inputs few. Inputs control the run, and `.releaselog.yml` controls the mess
 | `token`          | `${{ github.token }}`      | Token with `contents: write`                 |
 | `tag`            | tag that triggered the run | Tag to release                               |
 | `previous-tag`   | auto                       | Start of the range                           |
+| `main-branch`    | `main`, if it exists       | Branch that stable releases must be on       |
+| `dev-branch`     | `dev`, if it exists        | Branch that pre-releases must be on          |
 | `config`         | `.releaselog.yml`          | Config file path                             |
 | `draft`          | `false`                    | Publish as a draft                           |
 | `prerelease`     | `auto`                     | `auto` follows the tag, or `true` or `false` |
@@ -211,7 +213,7 @@ With these defaults, a tag push needs only this step after a full checkout:
 - Otherwise use the highest full semver tag that is lower than the current tag and an ancestor of it. This ignores floating tags such as `v1`.
 - For a stable tag, consider only stable tags. For a pre-release tag, consider both. This applies to this repository and to projects using the action.
 - No earlier tag means a first release: include all history and link to the commit list.
-- Never require a branch name. The result depends only on tags and history.
+- A stable tag must be on `main-branch` and a pre-release tag on `dev-branch`. Fail before publishing if it is not. Skip the check when a default branch does not exist, and fail when a branch named in an input does not exist. The notes themselves depend only on tags and history.
 - Address tags as `refs/tags/<name>` so a branch with the same name is not picked.
 - Fail on a shallow clone and tell the user to set `fetch-depth: 0`.
 
@@ -266,7 +268,7 @@ The README leads with the one-step setup, then a sample of the output, then mess
 
 ### Branches
 
-`main` is the only long-lived branch. There is no `dev` branch. Pre-releases are tagged on `main` too. Where the global CLAUDE.md passes `dev-branch` or `main-branch` to releaselog, leave them out here.
+Work happens on `dev`, and pre-releases are tagged there. `main` holds stable releases: merge `dev` into `main` with a merge commit or a fast-forward, never a squash, then tag `main`. Both names are the defaults of the action, so the workflow does not pass them.
 
 ### Tags
 
@@ -293,10 +295,13 @@ Older exact versions such as `@v1.0.4` keep working. A future `v2.0.0` creates `
 
 `ci.yml` only runs the checks, on every branch push and on pull requests. `release.yml` runs when a `vX.Y.Z` tag, or an `alpha`, `beta` or `rc` pre-release of one, is pushed. It calls `ci.yml` first, and its release job runs only if that passes:
 
-1. Check that the tag is one of these, matches `package.json`, and that `RELEASELOG_PAT` is available.
+1. Check that the tag is one of these and that `RELEASELOG_PAT` is available.
 2. Publish the release with `uses: ./`, so the action releases itself.
 3. Move the floating tag.
+4. Commit the version to `package.json` and `package-lock.json`, on `dev` for a pre-release and on `main` for a stable release. A stable release then merges `main` into `dev`, or warns if that conflicts. A branch never goes back to a lower version.
 
+- The version commit comes after the tag, because a tag never moves. The tagged commit therefore still holds the previous version in `package.json`, which nothing in the action reads.
+- `.releaselog.yml` excludes bots, so the version commits stay out of the notes.
 - CI also checks that the committed bundle matches the source.
 - Moving a floating tag needs a token with Contents and Workflows write access, stored as `RELEASELOG_PAT`. The default `GITHUB_TOKEN` is refused when the commit changes workflow files, which is what broke releases in the old repository.
 - Use `contents: read` by default and `contents: write` only in the release job.
@@ -315,10 +320,10 @@ Confirm these before M5:
 
 Only when the user asks:
 
-1. Rebuild the bundle and run all checks on `main`.
-2. Run `npm version <patch|minor|major> -m "chore: release %s"`. For a pre-release, give the full version, such as `npm version 1.1.0-alpha.1 -m "chore: release %s"`.
-3. Push `main` and the new tag.
-4. Confirm that the workflow passed, the release is published, and its floating tag points to the new version. A pushed tag alone is not a release.
+1. Rebuild the bundle and run all checks, on `dev` for a pre-release. For a stable release, merge `dev` into `main` first and run them there.
+2. Create the tag with `git tag <tag>`. Do not change `package.json`, because the workflow does that.
+3. Push the branch and the new tag together.
+4. Confirm that the workflow passed, the release is published, its floating tag points to the new version, and `package.json` was updated. Then pull both branches. A pushed tag alone is not a release.
 
 ## Testing
 

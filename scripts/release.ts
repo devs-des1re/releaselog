@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { logger } from "../lib/logger.ts";
-import { fail } from "../src/actions.ts";
+import { fail, warn } from "../src/actions.ts";
 import { findTagCommit, git } from "../src/git.ts";
 import { compareVersions, parseVersion } from "../src/range.ts";
 
@@ -28,14 +28,6 @@ function requireReleaseTag(tag: string) {
 
 function check(tag: string): void {
   requireReleaseTag(tag);
-  const { version } = JSON.parse(readFileSync("package.json", "utf8")) as {
-    version: string;
-  };
-  if (tag !== `v${version}`) {
-    throw new Error(
-      `The tag "${tag}" does not match version ${version} in package.json.`,
-    );
-  }
   if (process.env.HAS_RELEASELOG_PAT !== "true") {
     throw new Error(
       "The RELEASELOG_PAT secret is missing. It needs Contents and Workflows write access to move the floating tag.",
@@ -90,9 +82,90 @@ function moveFloatingTag(tag: string): void {
   logger.info(`${floatingTag} now points to ${tag}.`);
 }
 
+interface PackageFile {
+  version: string;
+  packages?: Record<string, { version?: string }>;
+}
+
+const BOT = [
+  "-c",
+  "user.name=github-actions[bot]",
+  "-c",
+  "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+];
+
+function checkOut(branch: string): void {
+  const ref = `refs/remotes/origin/${branch}`;
+  git("fetch", "--quiet", "origin", `+refs/heads/${branch}:${ref}`);
+  git("checkout", "--quiet", "--detach", ref);
+}
+
+function readPackage(path: string): PackageFile {
+  return JSON.parse(readFileSync(path, "utf8")) as PackageFile;
+}
+
+function writePackage(path: string, file: PackageFile): void {
+  writeFileSync(path, `${JSON.stringify(file, null, 2)}\n`);
+}
+
+function commitVersion(branch: string, tag: string): void {
+  const { version } = requireReleaseTag(tag);
+  checkOut(branch);
+  const manifest = readPackage("package.json");
+  const current = parseVersion(manifest.version);
+  if (current && compareVersions(current, version) >= 0) {
+    logger.info(
+      `${branch} was not changed, because it is already at ${manifest.version}.`,
+    );
+    return;
+  }
+  const lock = readPackage("package-lock.json");
+  manifest.version = lock.version = tag.slice(1);
+  const root = lock.packages?.[""];
+  if (root) {
+    root.version = manifest.version;
+  }
+  writePackage("package.json", manifest);
+  writePackage("package-lock.json", lock);
+  git(
+    ...BOT,
+    "commit",
+    "--quiet",
+    `--message=chore: set version to ${manifest.version}`,
+    "package.json",
+    "package-lock.json",
+  );
+  git("push", "--quiet", "origin", `HEAD:refs/heads/${branch}`);
+  logger.info(`${branch} is now at ${manifest.version}.`);
+}
+
+function mergeMainIntoDev(): void {
+  const main = git("rev-parse", "HEAD").trim();
+  checkOut("dev");
+  try {
+    git(...BOT, "merge", "--quiet", "-m", "chore: merge main into dev", main);
+  } catch {
+    git("merge", "--abort");
+    warn("main could not be merged into dev. Merge it by hand.");
+    return;
+  }
+  git("push", "--quiet", "origin", "HEAD:refs/heads/dev");
+  logger.info("dev now contains main.");
+}
+
+function updateVersion(tag: string): void {
+  if (requireReleaseTag(tag).version.prerelease.length > 0) {
+    commitVersion("dev", tag);
+    return;
+  }
+  commitVersion("main", tag);
+  mergeMainIntoDev();
+}
+
 const commands: Record<string, (tag: string) => void> = {
   check,
   "move-floating-tag": moveFloatingTag,
+  "update-version": updateVersion,
 };
 
 try {

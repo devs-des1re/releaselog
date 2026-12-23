@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check the tag, version and token
+      - name: Check the tag and token
         run: node scripts/release.ts check
         env:
           HAS_RELEASELOG_PAT: ${{ secrets.RELEASELOG_PAT != '' }}
@@ -35,5 +35,9 @@ jobs:
         run: |
           gh auth setup-git
           node scripts/release.ts move-floating-tag
+        env:
+          GH_TOKEN: ${{ secrets.RELEASELOG_PAT }}
+      - name: Update the version in package.json
+        run: node scripts/release.ts update-version
         env:
           GH_TOKEN: ${{ secrets.RELEASELOG_PAT }}

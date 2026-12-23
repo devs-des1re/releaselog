@@ -49,25 +49,22 @@ function moved(message: string) {
 }
 
 test("accepts a tag that is ready to release", (t) => {
-  const { directory, write } = createRepository(t);
-  write("package.json", '{ "version": "1.2.3" }');
+  const { directory } = createRepository(t);
   assert.deepEqual(
     run(directory, "check", "v1.2.3"),
     moved("v1.2.3 is ready to release."),
   );
   for (const channel of ["alpha", "beta", "rc"]) {
-    const version = `1.2.3-${channel}.1`;
-    write("package.json", JSON.stringify({ version }));
+    const tag = `v1.2.3-${channel}.1`;
     assert.deepEqual(
-      run(directory, "check", `v${version}`),
-      moved(`v${version} is ready to release.`),
+      run(directory, "check", tag),
+      moved(`${tag} is ready to release.`),
     );
   }
 });
 
 test("refuses tags that cannot be released", (t) => {
-  const { directory, write } = createRepository(t);
-  write("package.json", '{ "version": "1.2.3" }');
+  const { directory } = createRepository(t);
   for (const tag of [
     "",
     "v1",
@@ -81,18 +78,13 @@ test("refuses tags that cannot be released", (t) => {
     "v1.2.3+build",
     "main",
   ]) {
-    for (const command of ["check", "move-floating-tag"]) {
+    for (const command of ["check", "move-floating-tag", "update-version"]) {
       assert.deepEqual(run(directory, command, tag), {
         status: 1,
         message: `::error::The tag "${tag}" is not a version such as v1.2.3 or v1.2.3-alpha.1. Accepted pre-releases: alpha, beta, rc.`,
       });
     }
   }
-  assert.deepEqual(run(directory, "check", "v1.2.4"), {
-    status: 1,
-    message:
-      '::error::The tag "v1.2.4" does not match version 1.2.3 in package.json.',
-  });
   assert.deepEqual(run(directory, "check", "v1.2.3", "false"), {
     status: 1,
     message:
@@ -217,4 +209,114 @@ test("fails when the major tag cannot be pushed", (t) => {
   const { status, message } = run(directory, "move-floating-tag", "v1.0.0");
   assert.equal(status, 1);
   assert.match(message, /^::error::git push .*refs\/tags\/v1 failed: /);
+});
+
+function createBranches(t: TestContext) {
+  const { directory, git, commit, write, remote } = createRemote(t);
+  const save = (version: string) => {
+    const manifest = { name: "app", version, files: ["dist"] };
+    const lock = { name: "app", version, packages: { "": { version } } };
+    write("package.json", `${JSON.stringify(manifest, null, 2)}\n`);
+    write("package-lock.json", `${JSON.stringify(lock, null, 2)}\n`);
+    git(["add", "."]);
+    commit(`chore: start at ${version}`);
+  };
+  save("0.0.0");
+  git(["branch", "dev"]);
+  remote.git(["symbolic-ref", "HEAD", "refs/heads/unused"]);
+  git(["push", "--quiet", "origin", "main", "dev"]);
+  return {
+    directory,
+    git,
+    commit,
+    save,
+    log: (branch: string) =>
+      remote.git(["log", "--format=%an: %s", branch]).split("\n"),
+    versions: (branch: string) =>
+      ["package.json", "package-lock.json"].flatMap((path) =>
+        Array.from(
+          remote
+            .git(["show", `${branch}:${path}`])
+            .matchAll(/"version": "(.*)"/g),
+          ([, version]) => version,
+        ),
+      ),
+  };
+}
+
+function update(directory: string, tag: string) {
+  const { status, message } = run(directory, "update-version", tag);
+  return {
+    status,
+    lines: message
+      .split("\n")
+      .map((line) => line.replace(/^\S+Z INFO {2}/, "")),
+  };
+}
+
+test("saves a pre-release version on dev only", (t) => {
+  const { directory, versions, log } = createBranches(t);
+  assert.deepEqual(update(directory, "v1.0.0-beta.2"), {
+    status: 0,
+    lines: ["dev is now at 1.0.0-beta.2."],
+  });
+  assert.deepEqual(versions("dev"), Array(3).fill("1.0.0-beta.2"));
+  assert.deepEqual(versions("main"), Array(3).fill("0.0.0"));
+  assert.deepEqual(log("dev"), [
+    "github-actions[bot]: chore: set version to 1.0.0-beta.2",
+    "Arjun Patel: chore: start at 0.0.0",
+  ]);
+  assert.deepEqual(update(directory, "v1.0.0-beta.1"), {
+    status: 0,
+    lines: ["dev was not changed, because it is already at 1.0.0-beta.2."],
+  });
+});
+
+test("saves a stable version on main and brings dev up to date", (t) => {
+  const { directory, git, versions, log } = createBranches(t);
+  update(directory, "v1.0.0-beta.1");
+  git(["fetch", "--quiet", "origin"]);
+  git(["switch", "--quiet", "main"]);
+  git(["merge", "--quiet", "--no-ff", "-m", "Merge dev", "origin/dev"]);
+  git(["push", "--quiet", "origin", "main"]);
+
+  const expected = {
+    status: 0,
+    lines: ["main is now at 1.0.0.", "dev now contains main."],
+  };
+  assert.deepEqual(update(directory, "v1.0.0"), expected);
+  assert.deepEqual(versions("main"), Array(3).fill("1.0.0"));
+  assert.deepEqual(versions("dev"), Array(3).fill("1.0.0"));
+  assert.deepEqual(log("dev"), log("main"));
+  assert.deepEqual(update(directory, "v1.0.0"), {
+    status: 0,
+    lines: [
+      "main was not changed, because it is already at 1.0.0.",
+      "dev now contains main.",
+    ],
+  });
+});
+
+test("keeps new work on dev when a stable version is saved", (t) => {
+  const { directory, git, commit, versions, log } = createBranches(t);
+  git(["switch", "--quiet", "dev"]);
+  commit("feat: next");
+  git(["push", "--quiet", "origin", "dev"]);
+  update(directory, "v1.0.0");
+  assert.deepEqual(versions("dev"), Array(3).fill("1.0.0"));
+  assert.ok(log("dev").includes("Arjun Patel: feat: next"));
+  assert.ok(!log("main").includes("Arjun Patel: feat: next"));
+});
+
+test("leaves dev alone when main cannot be merged into it", (t) => {
+  const { directory, versions } = createBranches(t);
+  update(directory, "v1.1.0-alpha.1");
+  assert.deepEqual(update(directory, "v1.0.1"), {
+    status: 0,
+    lines: [
+      "main is now at 1.0.1.",
+      "::warning::main could not be merged into dev. Merge it by hand.",
+    ],
+  });
+  assert.deepEqual(versions("dev"), Array(3).fill("1.1.0-alpha.1"));
 });

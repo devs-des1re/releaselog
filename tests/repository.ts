@@ -62,7 +62,7 @@ export function createRepository(t: TestContext) {
   return {
     directory,
     git,
-    commit(message: string, author = arjun): string {
+    commit: (message: string, author = arjun): string => {
       git(["commit", "--quiet", "--allow-empty", "--file=-"], author, message);
       return git(["rev-parse", "HEAD"]);
     },
