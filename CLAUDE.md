@@ -118,7 +118,7 @@ All of these must pass before a commit. GitHub runs actions without a build step
 
 ## Branches and versions
 
-Work happens on `dev`, and pre-releases are tagged there. `main` holds stable releases. Merge `dev` into `main` with a merge commit or a fast-forward, never a squash.
+Work happens on `main`, and stable releases are tagged there. `dev` is used only for a pre-release that the user asks for: bring it up to date with `main`, then tag it there. Merge `dev` back into `main` with a merge commit or a fast-forward, never a squash. Keep the `dev` branch, because the release workflow merges `main` into it after a stable release.
 
 - Patch: bug fixes. Minor: new features that change nothing for existing users, and noticeable changes to the default notes. Major: anything that could break a workflow or a config file.
 - Exact tags such as `v1.0.5` never move and are never deleted.
@@ -145,7 +145,7 @@ Work happens on `dev`, and pre-releases are tagged there. `main` holds stable re
 
 Only when the user asks:
 
-1. Rebuild the bundle and run all checks, on `dev` for a pre-release. For a stable release, merge `dev` into `main` first and run them there.
+1. Rebuild the bundle and run all checks on `main`. For a pre-release, merge `main` into `dev` first and run them there. For a stable release that follows a pre-release, merge `dev` into `main` first.
 2. Create the tag with `git tag <tag>`. Do not change `package.json`, because the workflow does that.
 3. Push the branch and the new tag together.
 4. Confirm that the workflow passed, the release is published, its floating tag points to the new version and `package.json` was updated. Then pull both branches. A pushed tag alone is not a release.

@@ -34,7 +34,7 @@ GitHub runs actions without a build step, so the bundled output in `dist/` is co
 
 ## Pull requests
 
-- Branch from `dev` and open the pull request against `dev`. `main` holds the stable releases.
+- Branch from `main` and open the pull request against `main`. `dev` is only used for pre-releases.
 - Start every bug fix with a test that fails without it.
 - Test Git behaviour against real temporary repositories and GitHub calls with a fake client. Tests must not use the network.
 - Follow [Conventional Commits](https://www.conventionalcommits.org), for example `fix: keep accented names intact`.
