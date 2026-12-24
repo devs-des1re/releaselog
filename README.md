@@ -4,13 +4,13 @@
 
 **Push a tag. Get clean release notes.**
 
-</div>
-
 [![CI](https://img.shields.io/github/actions/workflow/status/devs-des1re/releaselog/ci.yml?branch=main&label=CI)](https://github.com/devs-des1re/releaselog/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/devs-des1re/releaselog?label=release)](https://github.com/devs-des1re/releaselog/releases)
 [![Node](https://img.shields.io/badge/Node-24-339933.svg)](https://nodejs.org)
 [![License](https://img.shields.io/github/license/devs-des1re/releaselog)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+</div>
 
 ## Highlights
 
