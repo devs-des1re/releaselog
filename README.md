@@ -75,19 +75,19 @@ git push origin v1.0.0
 >
 > ### Breaking Changes
 >
-> - **config:** rename the output key ([abc1234](#example-output)) ([#14](#example-output))
+> - feat(config)!: rename the output key ([abc1234](#example-output)) ([#14](#example-output))
 >
 > ### Features
 >
-> - add custom sections ([def5678](#example-output)) ([#12](#example-output))
+> - feat: add custom sections ([def5678](#example-output)) ([#12](#example-output))
 >
 > ### Bug Fixes
 >
-> - keep accented names intact ([9ab0123](#example-output))
+> - fix: keep accented names intact ([9ab0123](#example-output))
 >
 > ### Other Changes
 >
-> - speed up tag lookup ([4cd5678](#example-output))
+> - perf: speed up tag lookup ([4cd5678](#example-output))
 >
 > ### Authors
 >
@@ -148,7 +148,7 @@ template: |
   {outro}
 
 formats:
-  commit: "- {scope}{description} by {author} ({sha}){pr}"
+  commit: "- {prefix}{description} by {author} ({sha}){pr}"
 ```
 
 Welcome first-time contributors and add hand-written highlights:
@@ -218,7 +218,7 @@ formats:
     ### {title}
 
     {items}
-  commit: "- {scope}{description} ({sha}){pr}"
+  commit: "- {prefix}{description} ({sha}){pr}"
   contributors: |
     ### Authors
 
@@ -257,13 +257,14 @@ Use these in your texts and `formats`.
 | Where                              | Placeholders                                                                                         |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Anywhere                           | `{tag}`, `{version}`, `{previous_tag}`, `{date}`, `{owner}`, `{repo}`, `{repo_url}`, `{compare_url}` |
-| `commit`                           | `{description}`, `{scope}`, `{type}`, `{sha}`, `{pr}`, `{author}`                                    |
+| `commit`                           | `{description}`, `{prefix}`, `{scope}`, `{type}`, `{sha}`, `{pr}`, `{author}`                        |
 | `contributor`, `new_contributor`   | `{author}`, `{commits}`                                                                              |
 | `section`                          | `{title}`, `{items}`                                                                                 |
 | `contributors`, `new_contributors` | `{items}`                                                                                            |
 
 - `{version}` is the tag without its leading `v`.
-- `{scope}` and `{pr}` include their own spacing, so they leave no gap when a commit has none.
+- `{prefix}` is the start of a Conventional Commit, such as `feat(ui): `. To leave it out and show only the scope in bold, use `{scope}` instead.
+- `{prefix}`, `{scope}` and `{pr}` include their own spacing, so they leave no gap when a commit has none.
 - An unknown placeholder is left as written, with a warning in the log.
 
 ### Preview

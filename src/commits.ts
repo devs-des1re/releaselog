@@ -4,6 +4,7 @@ import type { RawCommit } from "./git.ts";
 
 export interface ParsedCommit {
   sha: string;
+  prefix?: string;
   type?: string;
   scope?: string;
   description: string;
@@ -53,6 +54,7 @@ export function parseCommit(
   if (type && rest && (isKnown || scope || bang)) {
     commit.type = type;
     commit.scope = scope?.trim() || undefined;
+    commit.prefix = `${type}${commit.scope ? `(${commit.scope})` : ""}${bang ?? ""}: `;
     commit.description = rest;
     commit.breaking ||= Boolean(bang);
   }

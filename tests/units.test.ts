@@ -41,6 +41,19 @@ test("parses commit subjects", () => {
   assert.equal(parse("")[2], "No commit message");
 });
 
+test("keeps the conventional commit prefix", () => {
+  const prefixOf = (subject: string, body = "") =>
+    parseCommit({ sha: "", authorName: "", authorEmail: "", subject, body })
+      .prefix;
+  assert.equal(prefixOf("feat: add x"), "feat: ");
+  assert.equal(prefixOf("Fix:typo"), "fix: ");
+  assert.equal(prefixOf("feat(): add x"), "feat: ");
+  assert.equal(prefixOf("feat( ui )!: drop x"), "feat(ui)!: ");
+  assert.equal(prefixOf("fix: x", "BREAKING CHANGE: gone"), "fix: ");
+  assert.equal(prefixOf("Initial Commit"), undefined);
+  assert.equal(prefixOf("Windows: handle long paths"), undefined);
+});
+
 test("finds breaking change footers", () => {
   const isBreaking = (body: string) => parse("fix: x", body)[4];
   assert.equal(isBreaking("Details.\n\nBREAKING CHANGE: gone"), true);

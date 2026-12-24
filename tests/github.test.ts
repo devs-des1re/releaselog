@@ -26,7 +26,7 @@ function createRelease(t: TestContext, tag = "v1.1.0") {
 
 ### Bug Fixes
 
-- keep names ${commitLink(sha)}
+- fix: keep names ${commitLink(sha)}
 
 ### Authors
 

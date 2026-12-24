@@ -26,19 +26,19 @@ test("writes the default notes for a normal release", (t) => {
 
 ### Breaking Changes
 
-- **config:** rename the output key ${commitLink(breaking)} ([#14](https://github.com/octo/app/pull/14))
+- feat(config)!: rename the output key ${commitLink(breaking)} ([#14](https://github.com/octo/app/pull/14))
 
 ### Features
 
-- add custom sections ${commitLink(feature)} ([#12](https://github.com/octo/app/pull/12))
+- feat: add custom sections ${commitLink(feature)} ([#12](https://github.com/octo/app/pull/12))
 
 ### Bug Fixes
 
-- keep accented names intact ${commitLink(fix)}
+- fix: keep accented names intact ${commitLink(fix)}
 
 ### Other Changes
 
-- speed up tag lookup ${commitLink(other)}
+- perf: speed up tag lookup ${commitLink(other)}
 
 ### Authors
 
@@ -69,7 +69,7 @@ test("includes all history in a first release", (t) => {
 
 ### Features
 
-- add login ${commitLink(second)}
+- feat: add login ${commitLink(second)}
 
 ### Other Changes
 
@@ -166,7 +166,7 @@ test("keeps non-ASCII text intact and shows plain names", (t) => {
 
 ### Bug Fixes
 
-- **caf\u00e9:** \u4fee\u590d na\u00efve \u{1f680} ${commitLink(fix)}
+- fix(caf\u00e9): \u4fee\u590d na\u00efve \u{1f680} ${commitLink(fix)}
 
 ### Authors
 
@@ -216,8 +216,8 @@ test("uses an explicit previous tag, even for a tag without a version", (t) => {
 
 ### Features
 
-- three ${commitLink(three)}
-- two ${commitLink(two)}
+- feat: three ${commitLink(three)}
+- feat: two ${commitLink(two)}
 
 ### Authors
 
@@ -298,7 +298,7 @@ test("uses the server URL for links and noreply addresses", (t) => {
 
 ### Features
 
-- one ([${sha.slice(0, 7)}](https://git.example.com/octo/app/commit/${sha}))
+- feat: one ([${sha.slice(0, 7)}](https://git.example.com/octo/app/commit/${sha}))
 
 ### Authors
 
@@ -385,5 +385,5 @@ test("reads signed commits when Git is set to show signatures", (t) => {
 
   const result = runAction(repo.directory, { INPUT_TAG: "v1.0.0" });
   assert.equal(result.error, undefined);
-  assert.match(result.notes ?? "", /- one /);
+  assert.match(result.notes ?? "", /- feat: one /);
 });

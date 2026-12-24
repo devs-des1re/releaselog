@@ -54,20 +54,20 @@ outro: Need help? Open an issue.
 
 ### Breaking Changes
 
-- rename key ${links.breaking}
+- feat!: rename key ${links.breaking}
 
 ### Features
 
-- **ui:** add sections ${links.feat} ([#12](https://github.com/octo/app/pull/12))
+- feat(ui): add sections ${links.feat} ([#12](https://github.com/octo/app/pull/12))
 
 ### Bug Fixes
 
-- keep names ${links.fix}
+- hotfix: keep names ${links.fix}
 
 ### Other Changes
 
-- speed up lookup ${links.perf}
-- tidy up ${links.chore}
+- perf: speed up lookup ${links.perf}
+- chore: tidy up ${links.chore}
 
 ### Authors
 
@@ -104,19 +104,19 @@ exclude:
 
 ### Breaking Changes
 
-- rename key ${links.breaking}
+- feat!: rename key ${links.breaking}
 
 ### New Features
 
-- **ui:** add sections ${links.feat} ([#12](https://github.com/octo/app/pull/12))
+- feat(ui): add sections ${links.feat} ([#12](https://github.com/octo/app/pull/12))
 
 ### Speed
 
-- speed up lookup ${links.perf}
+- perf: speed up lookup ${links.perf}
 
 ### Bug Fixes
 
-- keep names ${links.fix}
+- hotfix: keep names ${links.fix}
 
 ### Authors
 
@@ -149,7 +149,7 @@ formats:
     ### {title}
 
     {items}
-  commit: "- {scope}{description} ({sha}){pr}"
+  commit: "- {prefix}{description} ({sha}){pr}"
   contributors: |
     ### Authors
 
@@ -220,7 +220,7 @@ test("fills every commit and contributor placeholder", (t) => {
   {new_contributors}
 formats:
   section: "{title} in {tag}:\\n{items}"
-  commit: "* [{type}] {scope}{description} {sha}{pr} by {author} in {version}"
+  commit: "* {prefix}[{type}] {scope}{description} {sha}{pr} by {author} in {version}"
   contributors: "Thanks for {tag}:\\n{items}"
   contributor: "* {author}, {commits}, {tag}"
   new_contributors: "New in {tag}:\\n{items}"
@@ -231,17 +231,17 @@ formats:
     result.notes,
     `Hello from v1.1.0.
 Breaking Changes in v1.1.0:
-* [feat] rename key ${link(links.breaking)} by @devs-des1re in 1.1.0
+* feat!: [feat] rename key ${link(links.breaking)} by @devs-des1re in 1.1.0
 
 Features in v1.1.0:
-* [feat] **ui:** add sections ${link(links.feat)} ([#12](https://github.com/octo/app/pull/12)) by @octocat in 1.1.0
+* feat(ui): [feat] **ui:** add sections ${link(links.feat)} ([#12](https://github.com/octo/app/pull/12)) by @octocat in 1.1.0
 
 Bug Fixes in v1.1.0:
-* [hotfix] keep names ${link(links.fix)} by Zoe\\_L in 1.1.0
+* hotfix: [hotfix] keep names ${link(links.fix)} by Zoe\\_L in 1.1.0
 
 Other Changes in v1.1.0:
-* [perf] speed up lookup ${link(links.perf)} by @devs-des1re in 1.1.0
-* [chore] tidy up ${link(links.chore)} by @dependabot[bot] in 1.1.0
+* perf: [perf] speed up lookup ${link(links.perf)} by @devs-des1re in 1.1.0
+* chore: [chore] tidy up ${link(links.chore)} by @dependabot[bot] in 1.1.0
 Thanks for v1.1.0:
 * @devs-des1re, 2 commits, v1.1.0
 * @dependabot[bot], 1 commit, v1.1.0
@@ -285,13 +285,13 @@ exclude:
 
 ### Bug Fixes
 
-- keep names ${links.fix}
+- hotfix: keep names ${links.fix}
 Thanks!
 
 
 ### Rest
 
-- rename key ${links.breaking}`,
+- feat!: rename key ${links.breaking}`,
   );
 });
 
@@ -338,7 +338,7 @@ test("never fills placeholders that come from commits or names", (t) => {
 
 ### Features
 
-- **{tag}:** use {version} and $& {intro} ${commitLink(sha)}
+- feat({tag}): use {version} and $& {intro} ${commitLink(sha)}
 
 ### Authors
 
@@ -365,7 +365,7 @@ test("shows merge commits when they are not excluded", (t) => {
     result.notes,
     `### Bug Fixes
 
-- two ${commitLink(fix)}
+- fix: two ${commitLink(fix)}
 
 ### Other Changes
 
@@ -379,7 +379,10 @@ test("recognises commit types that only the config knows", (t) => {
   repo.tag("v1.0.0");
   repo.write(".releaselog.yml", `${changesOnly}sections: { Safety: security }`);
   const result = runAction(repo.directory, { INPUT_TAG: "v1.0.0" });
-  assert.equal(result.notes, `### Safety\n\n- check tokens ${commitLink(sha)}`);
+  assert.equal(
+    result.notes,
+    `### Safety\n\n- security: check tokens ${commitLink(sha)}`,
+  );
 });
 
 test("always shows breaking changes of an excluded type", (t) => {
@@ -391,7 +394,7 @@ test("always shows breaking changes of an excluded type", (t) => {
   const result = runAction(repo.directory, { INPUT_TAG: "v1.0.0" });
   assert.equal(
     result.notes,
-    `### Breaking Changes\n\n- drop Node 22 ${commitLink(sha)}`,
+    `### Breaking Changes\n\n- chore!: drop Node 22 ${commitLink(sha)}`,
   );
 });
 

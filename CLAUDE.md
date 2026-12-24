@@ -40,19 +40,19 @@ Super simple, in the style of Krate's changelog. This is everything a user gets 
 
 ### Breaking Changes
 
-- **config:** rename the output key ([abc1234](commit-url)) ([#14](pr-url))
+- feat(config)!: rename the output key ([abc1234](commit-url)) ([#14](pr-url))
 
 ### Features
 
-- add custom sections ([def5678](commit-url)) ([#12](pr-url))
+- feat: add custom sections ([def5678](commit-url)) ([#12](pr-url))
 
 ### Bug Fixes
 
-- keep accented names intact ([9ab0123](commit-url))
+- fix: keep accented names intact ([9ab0123](commit-url))
 
 ### Other Changes
 
-- speed up tag lookup ([4cd5678](commit-url))
+- perf: speed up tag lookup ([4cd5678](commit-url))
 
 ### Authors
 
@@ -63,7 +63,7 @@ Super simple, in the style of Krate's changelog. This is everything a user gets 
 ```
 
 - Leave out empty sections, including their heading. Most releases will not show Breaking Changes.
-- Drop the `feat:` or `fix:` prefix, because the heading already says it. Show a scope in bold.
+- Keep the Conventional Commit prefix, such as `feat:`, `fix(ui):` or `feat!:`. A commit without one shows only its text.
 - List each change once.
 - With no changes, print the `empty` text and keep the diff link.
 - Keep the default this small. New ideas become options that are off by default.
@@ -125,7 +125,7 @@ formats:
     ### {title}
 
     {items}
-  commit: "- {scope}{description} ({sha}){pr}"
+  commit: "- {prefix}{description} ({sha}){pr}"
   contributors: |
     ### Authors
 
@@ -158,7 +158,7 @@ Blocks for `template`:
 Placeholders for text:
 
 - Anywhere: `{tag}`, `{version}` (no leading `v`), `{previous_tag}`, `{date}`, `{owner}`, `{repo}`, `{repo_url}`, `{compare_url}`.
-- In `commit`: `{description}`, `{scope}`, `{type}`, `{sha}`, `{pr}`, `{author}`. `{sha}` and `{pr}` are links. `{scope}` and `{pr}` include their own spacing, so they vanish cleanly.
+- In `commit`: `{description}`, `{prefix}`, `{scope}`, `{type}`, `{sha}`, `{pr}`, `{author}`. `{sha}` and `{pr}` are links. `{prefix}` is the type, scope and `!` together, and `{scope}` is the scope alone in bold. `{prefix}`, `{scope}` and `{pr}` include their own spacing, so they vanish cleanly.
 - In `contributor` and `new_contributor`: `{author}`, `{commits}`. `{commits}` is written out as `1 commit` or `4 commits`.
 
 Rules:

@@ -30,7 +30,7 @@ const DEFAULT_TEXTS = {
 
 const DEFAULT_FORMATS = {
   section: "### {title}\n\n{items}",
-  commit: "- {scope}{description} ({sha}){pr}",
+  commit: "- {prefix}{description} ({sha}){pr}",
   contributors: "### Authors\n\n{items}",
   contributor: "- {author} ({commits})",
   new_contributors: "### New Contributors\n\n{items}",
@@ -49,7 +49,7 @@ const DEFAULT_SECTIONS: [string, string[]][] = [
 
 const FORMAT_PLACEHOLDERS: Record<keyof typeof DEFAULT_FORMATS, string[]> = {
   section: ["title", "items"],
-  commit: ["description", "scope", "type", "sha", "pr", "author"],
+  commit: ["description", "prefix", "scope", "type", "sha", "pr", "author"],
   contributors: ["items"],
   contributor: ["author", "commits"],
   new_contributors: ["items"],

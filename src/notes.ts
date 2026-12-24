@@ -52,9 +52,10 @@ function getTextValues(release: Release): Values {
 }
 
 function getCommitValues(commit: Commit, repositoryUrl: string): Values {
-  const { sha, type, scope, description, pullRequest, author } = commit;
+  const { sha, prefix, type, scope, description, pullRequest, author } = commit;
   return {
     description: escapeMarkdown(description),
+    prefix: escapeMarkdown(prefix ?? ""),
     scope: scope ? `**${escapeMarkdown(scope)}:** ` : "",
     type: type ?? "",
     sha: `[${sha.slice(0, 7)}](${repositoryUrl}/commit/${sha})`,
