@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.krate/
+src/krate-*.d.ts
+.env
+*.log

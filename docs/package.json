@@ -1,0 +1,22 @@
+{
+  "name": "releaselog-docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "krate dev",
+    "build": "krate build",
+    "serve": "krate serve",
+    "typecheck": "krate typecheck"
+  },
+  "dependencies": {
+    "@devs-des1re/docs": "^0.2.1",
+    "@krate/components": "^0.6.0",
+    "@krate/core": "^0.6.0",
+    "@krate/runtime": "^0.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  }
+}

@@ -11,7 +11,7 @@
     "url": "git+https://github.com/devs-des1re/releaselog.git"
   },
   "bugs": "https://github.com/devs-des1re/releaselog/issues",
-  "homepage": "https://github.com/devs-des1re/releaselog#readme",
+  "homepage": "https://releaselog.devs-des1re.com",
   "engines": {
     "node": ">=24"
   },

@@ -1,1 +1,3 @@
 dist/
+.krate/
+docs/src/krate-*.d.ts

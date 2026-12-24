@@ -19,5 +19,5 @@ Describe the tests you added or ran, and any workflow you tried the change in.
 - [ ] Typecheck, lint, format check and tests pass
 - [ ] `npm run build` was run and `dist/` is committed
 - [ ] Bug fixes include a test that failed before the fix
-- [ ] The README is updated if inputs, outputs or behaviour changed
+- [ ] The documentation is updated if inputs, outputs or behaviour changed
 - [ ] Commits follow Conventional Commits
